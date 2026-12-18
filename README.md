@@ -61,3 +61,13 @@ Open **Fame & fortune** from the grounds to track your title, weekly accounts an
 - **Village → Stables → My horses** lets you buy, name and train mounts. Assign a horse to racing, jousting or both. Speed increases pace, stamina reduces sprint cost, jump increases clearance and temperament reduces lance sway. Feed boosts all four for one competition and lowers injury risk after a loss. Injuries last two weeks. Horses retire after 144 weeks. A loan horse is always available. Practice consumes neither feed nor time.
 
 Existing careers retain their named property. Initial fame for older careers is estimated from licence tiers and crowns.
+
+## Social life and scrapbook
+
+Open **Social life** on the grounds or **Meet villagers** in the village. Spend a week together, attend a gathering or give one gift per person each week. A favourite outing builds friendship faster. At 40 friendship a villager counts toward your sponsor requirements. Family members react to matches. Open a competitor’s profile under **Rivals** to share a meal or trade insults.
+
+Dating is optional and requires both characters to be at least 18, with 40 friendship and 30 trust. Reach 70 trust and affection to plan a wedding. Marriage adds 2g in weekly costs. After four weeks, you may adopt a child. Each child adds 2g a week. You can adopt up to three, at least four weeks apart. Family days restore children’s joy. Low joy affects the player too.
+
+Your anniversary falls in your wedding week every season. Spend the week together or pay 100g to celebrate without missing a tournament. Missing it hurts trust and joy. You can make amends on your partner’s profile.
+
+The **Scrapbook** records career and family milestones in browser storage. Open **Hall of Fame** after retirement to read it. Existing saves start with a summary of current progress and keep their friend totals. Previously retired careers retain their original summaries.

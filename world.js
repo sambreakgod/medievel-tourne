@@ -158,7 +158,7 @@ function profile(r,back){
  <hr><p>${quote}</p><h3>Specialty · ${sports[r.specialty]}</h3>
  <small>Sport · Rating · Your wins and losses</small>
  ${sports.map((name,i)=>`<div class="row fixture"><span>${name}</span><span>${r.ratings[i]} &nbsp; ${r.duels[i].join('–')}</span></div>`).join('')}
- <hr>${btn('Back',back)}`)
+ ${rivalSocial(r,back)}<hr>${btn('Back',back)}`)
 }
 function league(){
  const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
