@@ -48,12 +48,13 @@ function calendar(){
  const first=s.week-week()+1
  const entries=sports.filter((_,i)=>qualified(s.stats[i]))
  page(()=>`<div class="row"><h2>Season ${age()-15}</h2>${btn('Back',()=>hub())}</div>
- <p>Each league has 7 fixtures. Play early or by each deadline. Finish top two and meet the licence goals. Save 35 energy and 14 health for one final in week 12.</p>
+ <p>Each league has 7 fixtures. Play early or by each deadline. Finish top two and meet the licence goals. Weeks 4, 8 and 12 bring a cup. A qualified final replaces the Winter Cup. Save 35 energy and 14 health.</p>
  <div class="note">Qualified · ${entries.join(', ')||'None yet'}</div>
  ${Array.from({length:12},(_,i)=>{
   const venueName=i===11?'Crown Keep':towns[(first+i)%towns.length]
   const now=i+1===week()
-  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}</span><small>${now?'NOW · ':''}${i===11?'Final · +50g':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
+  const cup=(i+1)%4===0?cups[Math.floor(i/4)]:''
+  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}${cup?'<br><strong>'+cup+'</strong>':''}</span><small>${now?'NOW · ':''}${i===11?'Cup or final':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
  }).join('')}<hr>${btn('Return to grounds',()=>hub(),'red')}`)
 }
 
@@ -64,7 +65,7 @@ function village(){
  <hr>${btn('Return to grounds',()=>hub(),'red event')}`)
 }
 function train(i,done){
- if(s.energy<15)return done('Rest first. You need 15 energy.')
+ if(s.energy<15)return done('You need 15 energy. Rest or drink an energy ale.')
  if(s.stats[i].skill>=5)return done('Fully trained.')
  s.stats[i].skill++;s.energy-=15
  if(!advance())done(sports[i]+' skill up!')
@@ -86,7 +87,7 @@ function visit(place,msg=''){
     return btn(gear[i]+' '+level+'/3 · '+(level===3?'Max':25*(level+1)+'g'),()=>upgrade(i,back))
    }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson · 15 energy',()=>train(4,back)):'')
   }
-  if(place===2)return `<p>Friends ${s.friends} · ${s.estate.contract?sponsors[s.estate.contract.id].name+' pays '+payment()+'g per week':'Make 2 friends to earn a sponsor.'}</p>`+
+  if(place===2)return aleButton(()=>back())+`<p>Friends ${s.friends} · ${s.estate.contract?sponsors[s.estate.contract.id].name+' pays '+payment()+'g per week':'Make 2 friends to earn a sponsor.'}</p>`+
    btn('Visit tavern · 5g · 1 week',()=>{if(s.gold<5)return back('Short on gold!');s.gold-=5;s.friends++;s.joy=cap(s.joy+35);if(!advance())back('You made a friend over turnip stew.')})+
    (!s.estate.contract&&s.friends>=2&&!(s.estate.banned[0]>s.week)?btn('Sign with Turnip Guild<br><small>10g + 6g/week · 1 win in 12 weeks</small>',()=>{sign(0);back()}):'')+
    btn('Compare sponsors',contracts)

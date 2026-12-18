@@ -30,6 +30,26 @@ Create a peasant with a name, portrait, birthplace and one starting skill point.
 
 You have 44 seasons of 12 weeks. The calendar shows home venues and fixture deadlines. Existing careers keep their earned licences, crowns and current final qualifications. Old results stay in the history. The new league tables begin with the current season.
 
+### Main screen
+
+- **Training** offers a skill point for 15 energy and one week. Free practice covers both events in each sport.
+- **Local weekly games** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
+- **Monthly big tournament** shows the next cup and previews each sport. Enter the Spring Cup in week 4, the Harvest Cup in week 8 and the Winter Cup in week 12. If you qualify for a season championship, it replaces the Winter Cup. A tournament uses the week, so play any league fixtures due that week early.
+
+Choose one sport per cup. Play its main event and trial, reach the minimum in each leg and beat the target with your average plus your bonus. Both legs together cost 35 energy and 8 health on a win or 14 on a loss. Cup winners earn 80–140g by division, 10 fame and a scrapbook entry. Cups do not award league points, seals, licences or crowns.
+
+### Energy ales
+
+Open **Energy ales** on the main screen or at the tavern. Each career starts with one free Light Ale, including existing saves when first loaded. Buy extra alcohol-free festival ales with in-game gold. Your pack is saved between sessions.
+
+| Ale | Price | Energy |
+| --- | ---: | ---: |
+| Light Ale | 5g | +15 |
+| Medium Ale | 10g | +30 |
+| Dark Ale | 15g | +50 |
+
+Buying and drinking take no time. Energy caps at 100 and drinking is disabled at full energy. Rest still recovers health and joy.
+
 ### League play
 
 Eight entrants compete in a round robin in each sport. Open **My leagues**, pick a table and select **Go to sport**. Each fixture can be played as an Open or a town trial. Both count as one match against the next rival. A win earns 3 points, a draw 1, a loss 0. Archery Opens retain their tie-break arrow. Ties in the table use wins, score difference and then entrant ID. A league title awards 30g at season end.

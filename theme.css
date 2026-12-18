@@ -466,3 +466,37 @@ input,select{font-size:max(20px,1em)}
  .kit .midnight{padding-inline:6px}
  .grounds .offices button{font-size:17px}
 }
+
+/* Career activities and the travelling ale pack */
+.entries .discipline{min-height:104px;font-size:clamp(28px,3.3vw,34px)}
+.entries .discipline small{margin-top:5px}
+.entries .scene:after{background:linear-gradient(90deg,#08112afc,#0b1234d9 38%,#11153280 61%,transparent 85%)}
+.entries .ready:after{border-color:#ffef9e;box-shadow:inset 0 0 8px 2px #ffb228}
+.entries .ready small{color:#84ffcb}
+.activities h2,.drills h3,.ale-row h3{margin:0}
+.activities .row>button{flex:none}
+.drills{margin-top:16px}
+.cup-ribbon,.ale-link{display:flex;align-items:center;gap:12px}
+.cup-ribbon{background:linear-gradient(110deg,#521634,#942235);color:#fff4ca;border:3px double #ffc34f;padding:11px;font-size:31px}
+.cup-ribbon .glyph{width:42px}
+.cup-ribbon small{display:block;color:#ffdd8d}
+.fixture strong{color:#8d2735;font-weight:400}
+.ale-link{color:var(--ink);font-size:26px;text-align:left;padding:6px 14px 9px}
+.ale-link small{margin-left:auto;color:#60273a}
+.tankard{flex:none;width:40px;filter:drop-shadow(0 2px 0 #6e312b60)}
+.ale-row{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr);gap:8px 13px;background:#fae3ac;border:2px solid #cb9356;box-shadow:inset 0 0 0 2px #fff2bf,0 2px #793b30;border-radius:4px;padding:10px 12px 14px}
+.ale-row .tankard{width:51px}
+.ale-row .grid{grid-column:1/-1}
+.ale-row button:disabled{cursor:default;filter:grayscale(.85);opacity:.63;translate:none}
+@media(max-width:760px){
+ .grounds .entries .discipline{font-size:clamp(23px,6.8vw,29px);min-height:clamp(66px,18vw,89px)}
+ .entries .discipline small{margin-top:2px}
+ .ale-link{font-size:23px;gap:6px;padding-inline:9px}
+ .ale-link .tankard{width:31px}
+ .ale-link small{font-size:18px}
+ .activities{gap:10px}
+ .ale-row{padding:7px 10px 11px}
+ .ale-row h3{font-size:25px}
+ .ale-row button{padding:6px 3px 9px}
+ .ale-row .tankard{width:42px}
+}
