@@ -13,6 +13,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const response=await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
  assert.equal(response.status(),200)
  await p.evaluate(()=>document.fonts.ready)
+ // Validate both orientations and every atlas used by the Pages build.
+ await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country'].map(name=>{
+  const image=new Image()
+  image.src='art/'+name+'.webp'
+  return image.decode()
+ })))
  assert.ok(await p.evaluate(()=>document.fonts.check('24px Jersey')))
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  const tap=async t=>p.getByRole('button',{name:t}).first()[action]()
@@ -25,6 +31,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const current=()=>p.evaluate(()=>JSON.parse(localStorage.tourney))
  assert.equal((await current()).stats[1].skill,1)
  assert.equal((await current()).hero.coat,1)
+ assert.equal(await p.locator('.discipline .tile').count(),5)
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await tap('Calendar');assert.equal(await p.locator('.fixture').count(),12);await tap('Back')
  await tap('Village');await tap('Training grounds');await tap('Archery');await tap('Back')
  await tap('Blacksmith');await tap('Bow');await tap('Back');await tap('Stables')
@@ -92,7 +100,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   }
   const record=(await current()).stats[index]
   console.log(name,record.history[0])
-  assert.equal(record.rank,1)
+  assert.equal(record.rank,0)
+  assert.equal(record.league.rows[0].pts,3)
+  assert.equal(record.road.wins,1)
   assert.equal(record.best,record.history[0].score)
   const world=(await current()).world
   const rival=world.roster.find(r=>r.name===record.history[0].rival)
@@ -115,20 +125,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   delete s.social
   delete s.world
   delete s.hero
-  s.week=10
+  s.week=11
+  for(const a of s.stats){delete a.league;delete a.road}
   s.stats[0].rank=3
+  s.stats[0].season=0
   save()
  })
  await p.reload();await tap('Continue')
  assert.equal((await current()).stats[0].rank,3)
- await p.evaluate(()=>finish(0,300))
  assert.equal((await current()).stats[0].won,false)
- await tap('Continue')
  await tap('Jousting')
  assert.equal(await p.getByText(/Compete/).count(),0)
  await tap('Back');await tap('Archery')
  assert.equal(await p.getByText(/Compete/).count(),1)
- await p.evaluate(()=>finish(0,300))
+ await p.evaluate(()=>{s.stats[0].skill=5;s.stats[0].item=3;finish(0,300,[],true,100)})
  assert.equal((await current()).stats[0].won,true)
  assert.equal(await p.evaluate(()=>qualified(s.stats[0])),false)
  const world=(await current()).world

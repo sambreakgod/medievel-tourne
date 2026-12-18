@@ -32,12 +32,6 @@ function publish(title,story,extra=''){
  w.issues.length=Math.min(12,w.issues.length)
  w.unread=true
 }
-function opponent(i){
- const rank=s.stats[i].rank
- const goal=34+rank*11+Math.min(10,age()-16)
- const nearest=[...s.world.roster].sort((a,b)=>Math.abs(a.ratings[i]-goal)-Math.abs(b.ratings[i]-goal))
- return nearest[(s.week+i)%3]
-}
 function standings(i){
  const rows=s.world.roster.map(r=>({r,score:r.ratings[i]}))
  if(s.stats[i].best!=null)rows.push({score:s.stats[i].best})
@@ -82,7 +76,7 @@ function weeklyWorld(match){
  const joke=jokes[roll(jokes.length)]
  if(match){
   const {entry,i}=match
-  publish(s.hero.name+(entry.win?' triumphs':' falls short')+' at the '+entry.name,
+  publish(s.hero.name+(entry.win?' triumphs':entry.draw?' draws':' falls short')+' at the '+entry.name,
    sports[i]+' · '+s.hero.name+' '+entry.score+' – '+entry.target+' '+entry.rival+'. '+joke,
    [report,...departures].join(' '))
  }else publish(winner.name+' steals the show',report+' '+joke,departures.join(' '))
@@ -162,7 +156,7 @@ function profile(r,back){
 }
 function league(){
  const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
- page(()=>`<h2>World rankings</h2><p>50 rivals · 12 weeks per season · Retirement at 40</p>
+ page(()=>`<h2>World rankings</h2><p>50 rivals · 12 weeks per season · Rivals retire at 40 · You retire at ${retirementAge}</p>
  <div class="stack">${sports.map((name,i)=>{
   const rank=standings(i).findIndex(row=>!row.r)+1
   return btn('<span class="row">'+name+'<small>'+(rank?'#'+rank:'Unranked')+'</small></span>',()=>board(i,league))
@@ -186,5 +180,5 @@ function board(i,back=()=>sport(i),offset=0){
  <div class="row">${offset?btn('Previous',()=>board(i,back,offset-8)):''}<small>${offset+1}–${Math.min(offset+8,rows.length)} of ${rows.length}</small>
  ${offset+8<rows.length?btn('Next',()=>board(i,back,offset+8)):''}</div>
  <hr><h3>Recent tournaments</h3>
- ${a.history?.map(e=>`<p>${escapeText(e.name)} · ${e.win?'Win':'Loss'}<br><small>${dateLine(e.week)} · ${e.score} vs ${e.target} ${escapeText(e.rival||'')}</small></p>`).join('')||'<p>No scores yet.</p>'}`)
+ ${a.history?.map(e=>`<p>${escapeText(e.name)} · ${e.win?'Win':e.draw?'Draw':'Loss'}<br><small>${dateLine(e.week)} · ${e.score} vs ${e.target} ${escapeText(e.rival||'')}</small></p>`).join('')||'<p>No scores yet.</p>'}`)
 }

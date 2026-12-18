@@ -1,10 +1,11 @@
 const effects=['Reduces wind drift','Steadies your aim','Adds strike damage','Improves edge tolerance','Reduces sprint fatigue']
 function results(i,entry,msg){
  const a=s.stats[i]
- page(()=>`<h3>${sports[i]} · ${entry.name}</h3>
- <small>Against ${entry.rival}</small><h2>${entry.win?'Victory!':'Defeat'}</h2>
+ page(()=>`<div class="feature">${tile(entry.win?5:i)}<div><h3>${sports[i]} · ${entry.name}</h3>
+ <small>Against ${entry.rival}</small><h2>${entry.win?'Victory!':entry.draw?'Draw':'Defeat'}</h2></div></div>
  <div class="row player"><span>${escapeText(s.hero.name)}</span><span>${entry.score} vs ${entry.target}</span></div>
  <hr><p>${entry.rounds.join(' · ')}</p>
+ ${!entry.final?'<p>League · #'+placeOf(a.league)+' · '+a.league.rows[0].pts+' pts</p>':''}
  <small>Personal best · ${a.best}</small><div class="note">${msg}</div>
  <div class="stack">${btn('Continue',()=>hub(),'red')}${btn('Leaderboard',()=>board(i))}</div>`)
  if(entry.win){
@@ -18,9 +19,10 @@ function results(i,entry,msg){
   ;[523,659,784,1047].forEach((hz,n)=>setTimeout(()=>beep(hz),n*110))
  }
 }
-function play(i,practice=false){
- const a=s.stats[i],level=a.item,target=opponent(i).ratings[i],extra=bonus(a)
+function play(i,practice=false,trial=false,firstLeg=null){
+ const a=s.stats[i],level=a.item,target=eventRules(i,trial).target,extra=bonus(a)
  const [speed,endurance,jumping,temper]=horseStats(i)
+ const final=!practice&&finalWeek(),tech=a.technique
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',
@@ -28,75 +30,19 @@ function play(i,practice=false){
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
- page(()=>`<div class="row"><h2>${sports[i]}</h2><small>${practice?'Practice':tiers[a.rank]}</small></div>
- <p>${tips[i]}</p><div id="round"></div>
- <canvas id="arena" width="320" height="180"></canvas><div id="readout" aria-live="polite"></div>
- <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>sport(i)):''}`)
+ page(()=>`<div class="brief"><div class="row"><h2>${trial?trialNames[i]:sports[i]}</h2><small>${practice?'Practice':tiers[a.rank]}</small></div>
+ <p>${trial?trialTips[i]:tips[i]}</p><div id="round"></div></div>
+ <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
+ <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>sport(i,'',trial)):''}</div>`)
  const canvas=document.querySelector('#arena'),c=canvas.getContext('2d')
  const controls=document.querySelector('#controls'),readout=document.querySelector('#readout')
  // Keep a drag from suppressing the next button tap on touch browsers.
  canvas.addEventListener("touchstart",e=>e.preventDefault(),{passive:false})
  const base=actions.length, scores=[]
- const ink='#30213d',red='#d13147',gold='#ffcc39',white='#fff2c9',brown='#874032',blue='#2964a3',green='#298853'
- const coat=coats[s.hero.coat],skin=complexions[s.hero.skin]
+ const art=scenery(c,i)
+ const {rect,line,disc,shadow,poly,label,meter,field,knight,horse,shield:crest,sword,ink,red,gold,white,brown,blue,green,steel,silver}=art
+ const coat=coats[s.hero.coat]
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
- function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
- function line(x,y,X,Y,color,width=1){
-  const count=Math.ceil(Math.max(Math.abs(X-x),Math.abs(Y-y)))||1
-  for(let n=0;n<=count;n++)rect(x+(X-x)*n/count,y+(Y-y)*n/count,width,width,color)
- }
- function disc(x,y,r,color){
-  for(let j=-r;j<=r;j++){let d=Math.floor(Math.sqrt(r*r-j*j));rect(x-d,y+j,d*2+1,1,color)}
- }
- function label(str,x,y,color=ink){
-  c.textAlign='center';c.font='17px Jersey';c.fillStyle=color;c.fillText(str,x,y)
- }
- function meter(x,y,value,color,w=80){
-  rect(x,y,w,8,ink);rect(x+2,y+2,(w-4)*clamp(value/100,0,1),4,color)
- }
- function field(t,scroll=0){
-  rect(0,0,320,180,'#86dafa')
-  for(let j=0;j<7;j++){
-   let x=(j*61+430-scroll*.07)%420-30,y=30+13*Math.sin(j*7)
-   rect(x,y,39,7,white);rect(x+6,y-5,22,6,white)
-   disc(j*56,99,42+j%3*6,'#5fa59b')
-  }
-  for(let x=0;x<=320;x+=80){
-   rect(x,47,3,55,brown);rect(x+3,47,19,11,x%160?red:blue);rect(x+3,47,19,2,gold)
-  }
-  rect(0,85,320,35,'#624050')
-  for(let j=0;j<33;j++){
-   const x=j*10,y=87+Math.round(2*Math.sin(j*42+t*5))
-   rect(x,y,8,13,[red,blue,white,green,gold][j%5]);rect(x+1,y-6,6,7,j%3?'#f5b577':'#b97551')
-   rect(x,y-7,8,3,ink);rect(x+2,y-3,1,1,ink);rect(x+5,y-3,1,1,ink)
-  }
-  rect(0,100,320,15,brown);rect(0,101,320,3,'#da8e54')
-  rect(0,115,320,65,'#8fbf48');rect(0,126,320,44,'#efb969')
-  for(let j=0;j<50;j++)rect((j*67+2000-scroll)%330-8,128+j*13%41,6,2,'#d99a52')
- }
- function knight(x,y,dir,color,pose=0){
-  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
-  rect(-8,-13,6,13,ink);rect(3,-13,6,13,ink)
-  rect(-10,-27,20,17,ink);rect(-8,-25,16,12,color);rect(-2,-24,4,11,gold)
-  rect(-9,-42,18,16,ink);rect(-7,-40,14,11,'#bdcde1')
-  rect(-3,-36,12,4,ink);rect(3,-35,2,2,white)
-  rect(-8,-44,8,4,color);rect(-13,-43,7,7,color)
-  line(3,-22,12,-19+pose,ink,5);rect(11,-20+pose,4,4,dir===1?skin:'#fab978')
-  c.restore()
- }
- function horse(x,y,dir,color,t,hide=false,fur=brown){
-  c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
-  for(let n=0;n<4;n++){
-   const dx=n<2?-13:12
-   line(dx,-16,dx+Math.sin(17*t+n*4)*9,-4+Math.cos(t*17+n*4)*3,ink,4)
-  }
-  rect(-22,-30,43,18,ink);rect(-20,-28,38,13,fur);rect(-12,-30,22,15,color)
-  rect(13,-42,13,23,ink);rect(16,-40,9,18,fur);rect(19,-39,15,10,ink)
-  rect(22,-37,10,6,fur);rect(23,-36,2,2,white);rect(18,-46,4,6,ink)
-  line(-22,-28,-30,-16+Math.sin(t*14)*3,ink,5)
-  if(!hide)knight(0,-21,1,color)
-  c.restore()
- }
  let turn=0,elapsed=0,last,draw,done=false,shootout=false
  function status(text){if(readout.textContent!==text)readout.textContent=text}
  function buttons(html){controls.innerHTML=html}
@@ -113,7 +59,10 @@ function play(i,practice=false){
   canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
   document.querySelector('#round').textContent=(shootout?'Shootout':i===4?'Steeplechase':'Round '+(turn+1)+'/3')+' · '+(practice?'No cost':'Beat '+target+' · Bonus +'+extra)
   buttons('');status('')
-  draw=[projectile,joust,duel,projectile,race][i]()
+  if(trial){
+   document.querySelector('#round').textContent=final?'Final · First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus +'+extra
+   draw=trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art})
+  }else draw=[projectile,joust,duel,projectile,race][i]()
   tick(last)
  }
  function end(value,message){
@@ -123,24 +72,33 @@ function play(i,practice=false){
   scores.push(points);turn++
   beep(points>=60?740:185)
   status(message+' · '+points+' pts')
+  if(trial){
+   const summary=trialNames[i]+' '+points
+   buttons(btn('Results',()=>{
+    if(practice)return sport(i,summary+' · No time or energy spent.',true)
+    finish(i,points*3,final?[sports[i]+' '+firstLeg,summary]:[summary],true,firstLeg)
+   },'red'))
+   return
+  }
   const wins=scores.filter(v=>v===100).length
   const complete=i===4||(i===2?Math.max(wins,turn-wins)===2:turn>=3)
   let avg=Math.round(scores.slice(0,3).reduce((n,v)=>n+v,0)/Math.min(turn,3))
   if(i===2)avg=wins===2?100:0
   if(shootout)avg=target-extra+(points>=60?1:-1)
-  const tied=!practice&&i===0&&!shootout&&turn===3&&avg+extra===target
+  const tied=!practice&&!final&&i===0&&!shootout&&turn===3&&avg+extra===target
   if(tied){shootout=true;status('Tied! Score 60+ on one last arrow.')}
-  buttons(btn(tied?'Shootout':complete?'Results':'Next round',()=>{
+  buttons(btn(tied?'Shootout':complete?(final?'Second leg · '+trialNames[i]:'Results'):'Next round',()=>{
    if(tied||!complete)return next()
    if(practice)return sport(i,'Practice score '+avg+' · No time or energy spent.')
+   if(final)return play(i,false,true,avg)
    finish(i,avg*3,scores.map((v,j)=>i===2?(v?'Won':'Lost'):(j===3?'Tie-break ':'')+v+' pts'))
   },'red'))
  }
  function projectile(){
   const axe=i===3,tx=232+turn*17,origin=61
-  const wind=axe?0:[22,-30,38,-42][turn]*(1-.17*level)
+  const wind=axe?0:[22,-30,38,-42][turn]*(1-.17*level)*(tech===0?.5:1)
   let drag,shot,flight=0,heavy=false
-  const targetY=t=>axe?99:98+(turn?20:0)*Math.sin(t*1.8+turn)
+  const targetY=t=>axe?99:98+(turn?20:0)*Math.sin(t*(tech===1?1.26:1.8)+turn)
   function point(e){
    const r=canvas.getBoundingClientRect()
    return [(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*180/r.height]
@@ -173,32 +131,51 @@ function play(i,practice=false){
   function path(p,t){
    const k=heavy?2.35:2.8
    return {x:origin+p.dx*k*t+wind*t*t/2,y:114-p.dy*k*t+125*t*t,
-    angle:axe?t*(heavy?7:10):Math.atan2(250*t-p.dy*k,p.dx*k+wind*t)}
+    angle:axe?t*(heavy?7:10)*(tech===1?.7:1):Math.atan2(250*t-p.dy*k,p.dx*k+wind*t)}
   }
   function weapon(x,y,angle){
    c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle)
    if(axe){
     rect(-10,-2,17,4,ink);rect(-10,-1,16,2,brown)
-    rect(2,-7,7,14,ink);rect(4,-6,4,12,'#c9deeb');rect(7,-5,2,10,white)
+    poly(silver,[1,-4,7,-9,10,-4,10,4,7,9,1,4])
+    poly(steel,[2,-3,6,-6,8,0,6,6,2,3],null)
+    rect(2,-2,3,4,gold);rect(-8,-1,2,2,gold)
    }else{
-    rect(-26,0,26,2,ink);rect(-26,-2,5,6,red);line(-5,-3,0,0,ink,2);line(-5,3,0,0,ink,2)
+    rect(-26,-1,26,3,ink);rect(-26,0,25,1,gold)
+    poly(red,[-26,-3,-21,-3,-18,0,-21,3,-26,3,-24,0],ink,1)
+    poly(silver,[-6,-3,0,0,-6,3,-5,0],ink,1)
    }
    c.restore()
   }
   return (t,dt)=>{
    field(t)
    const cy=Math.round(targetY(t))
-   rect(tx-3,cy,6,162-cy,brown)
-   ;[ink,white,red,white,red,gold].forEach((v,j)=>disc(tx,cy,[32,30,24,18,12,6][j],v))
+   shadow(tx,161,31)
+   for(const d of [-1,1]){
+    line(tx,cy,tx+d*17,161,ink,7)
+    line(tx,cy,tx+d*17,161,brown,4)
+    line(tx-1,cy,tx+d*17-1,160,'#e29854')
+   }
+   disc(tx+3,cy+2,33,ink);disc(tx+3,cy+2,32,brown)
+   ;[ink,'#da8637',white,red,white,red,ink,gold].forEach((v,j)=>disc(tx,cy,[33,32,30,24,18,12,6,5][j],v))
+   disc(tx,cy,1.5,ink)
    label((tx-origin)/10+' m',tx,26)
    label(axe?(heavy?'Heavy · slow spin':'Light · fast spin'):'Wind '+(wind>0?'→ ':'← ')+Math.round(Math.abs(wind)),68,26)
    const p=drag||shot
-   knight(39,145,1,coat,-8)
+   const pullBack=drag?drag.dx/142:0
+   const recoil=shot?Math.max(0,1-flight*4):0
+   c.save();c.translate(39,151);c.scale(1.21,1.21)
+   knight(0,0,1,coat,-10-3*pullBack,t,false,-pullBack*.11+recoil*.17)
+   c.restore()
    if(!axe){
     const pull=drag?drag.dx*.15:0
     for(const d of [-1,1]){
-     line(61,115,55,115+d*21,brown,3)
-     line(55,115+d*21,53-pull,115,ink)
+     line(61,115,59,115+d*13,ink,5)
+     line(59,115+d*13,54,115+d*21,ink,4)
+     line(61,115,59,115+d*13,brown,3)
+     line(59,115+d*13,54,115+d*21,gold,2)
+     line(54,115+d*21,53-pull,115,ink,1.5)
+     line(54,115+d*21,53-pull,115,white,.6)
     }
    }
    if(!p){
@@ -211,9 +188,9 @@ function play(i,practice=false){
     for(let z=0;z<1.6;z+=.035){
      q=path(p,z)
      if(q.x>=tx||q.y>161)break
-     rect(q.x,q.y,3,3,ink);rect(q.x,q.y,2,2,white)
+     disc(q.x,q.y,2,ink);disc(q.x,q.y,1.3,white)
     }
-    weapon(origin-(axe?0:p.dx*.15),114,path(p,0).angle)
+    weapon(origin-(axe?6*pullBack:p.dx*.15),114-(axe?13*pullBack:0),axe?-1-pullBack*.85:path(p,0).angle)
     const edge=Math.cos(q.angle)
     status(p.dx<25?'Draw farther':Math.round(p.dx/1.42)+'% power · '+(axe?(edge>.6?'Blade ready':'Rotate more or less'):'Release to shoot'))
     return
@@ -226,7 +203,7 @@ function play(i,practice=false){
    status('In flight…')
    if(q.x>=tx-.02||q.y>161||flight>2.5){
     const miss=Math.abs(q.y-cy)
-    const edge=axe?Math.max(0,.65-level*.12-Math.cos(q.angle))*32:0
+    const edge=axe?Math.max(0,.65-level*.12-Math.cos(q.angle))*(tech===0?19.2:32):0
     const score=q.x<tx-.02||miss>32?0:100-2.8*miss-edge
     end(score,score<=0?'Miss':edge>10?'Glancing blow':miss<6?'Bullseye!':'Hit')
    }
@@ -247,11 +224,11 @@ function play(i,practice=false){
   return t=>{
    const u=start===null?0:t-start
    const travel=Math.min(1,u/meet)
-   const sway=Math.sin(u*7)*(6-level*1.6)*(1-temper*.12)
+   const sway=Math.sin(u*7)*(6-level*1.6)*(1-temper*.12)*(tech===0?.5:1)
    const aim=111-stance*12+sway,shield=111-zone*12
    if(u>=meet&&impact===null){
     impact=t
-    points=strike===null?0:clamp(100-Math.abs(strike-meet)*155-Math.abs(aim-shield)*4,0,100)
+    points=strike===null?0:clamp(100-Math.abs(strike-meet)*(tech===1?116.25:155)-Math.abs(aim-shield)*4,0,100)
     beep(125)
    }
    const after=impact===null?0:t-impact
@@ -261,12 +238,23 @@ function play(i,practice=false){
    meter(60,38,100*travel,travel>.82?green:gold,200)
    horse(r,143,-1,blue,u,points>68)
    if(points>68)knight(r+after*90,122-115*after+210*after*after,-1,blue)
-   rect(r-23,shield-12,15,25,ink);rect(r-21,shield-10,11,21,blue);rect(r-22,shield-2,13,5,gold)
-   rect(0,132,320,6,brown)
+   crest(r-16,shield,blue)
+   for(let j=0;j<320;j+=40){
+    rect(j,131,5,14,ink);rect(j+1,131,3,12,brown)
+    rect(j,132,40,6,ink);rect(j,133,40,4,j%80?red:white)
+    rect(j,133,40,1,gold)
+   }
    horse(x,157,1,coat,u,false,breeds[mount(i)?.type]?.color)
-   line(x+11,117,x+40,(117+aim)/2,brown,4)
-   if(impact===null||points<40)line(x+40,(117+aim)/2,x+61,aim,brown,4)
-   else line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
+   const mid=(117+aim)/2
+   line(x+10,121,x+40,mid,ink,6)
+   line(x+10,121,x+40,mid,white,4)
+   for(let n=0;n<4;n++)line(x+13+n*7,121+(mid-121)*(n*7+3)/30,x+16+n*7,121+(mid-121)*(n*7+6)/30,red,4)
+   if(impact===null||points<40){
+    line(x+39,mid,x+61,aim,ink,4);line(x+39,mid,x+61,aim,gold,2)
+   }else{
+    line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
+    for(let n=0;n<12;n++)rect(x+61+after*65*Math.cos(n*7),aim+after*60*Math.sin(n*7)+after*after*68,3,2,n%2?white:gold)
+   }
    status(strike!==null?'Lance set!':travel>.82?'Strike now!':'Choose '+names[zone]+' · Strike in the green')
    if(after>.72)end(points,points>68?'Unhorsed!':points>=40?'Lance shattered':'Glancing pass')
   }
@@ -284,10 +272,10 @@ function play(i,practice=false){
    if(move==='Attack'&&phase==='Opening'){
     enemy-=24+4*level;state('Guard',.42)
    }else if(phase==='Strike'&&(move==='Block'||move==='Dodge')){
-    if(move==='Block')hp-=5
+    if(move==='Block'&&tech!==0)hp-=5
     state('Counter now',.95)
    }else if(move==='Counter'&&phase==='Counter now'){
-    enemy-=42+level*4;state('Guard',.45)
+    enemy-=42+level*4+(tech===1?10:0);state('Guard',.45)
    }else flash='Miss'
   }
   buttons(btn('Fight',()=>act('Start'),'red'))
@@ -301,15 +289,17 @@ function play(i,practice=false){
    }
    field(t);meter(20,13,hp,green);meter(220,13,enemy,red);meter(20,25,energy,gold)
    if(phase==='Strike')meter(120,64,100*(until-t)/(style===1?.74:1.05),red)
-   label(styles[style],258,38)
+   label(styles[style],258,41)
    const attack=t<swing,threat=phase==='Strike'
-   rect(98,39,124,23,threat?red:ink);label(phase,160,56,white)
+   label(phase,160,53,white,threat?'#af1024':ink)
    const x=attack&&flash==='Dodge'?84:attack?141:121,r=threat?184:202
-   knight(x,146,1,coat);knight(r,146,-1,blue)
-   line(x+13,127,x+(attack?48:27),attack?118:91,ink,5)
-   line(x+14,127,x+(attack?49:28),attack?118:91,white,2)
-   line(r-13,127,r-(threat?46:25),threat?119:89,threat?red:ink,4)
-   if(attack&&flash==='Block')disc(x+14,123,12,gold)
+   c.save();c.translate(x,151);c.scale(1.18,1.18)
+   knight(0,0,1,coat,0,t,false,attack?(flash==='Dodge'?-.24:.12):0)
+   c.restore()
+   knight(r,146,-1,blue,0,t,false,threat?.12:0)
+   sword(x+13,127,1,attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37+Math.sin(t*4)*.05,false)
+   sword(r-13,127,-1,threat?1.32:.32+Math.sin(t*4+1)*.05,threat)
+   if(attack&&flash==='Block')crest(x+14,123,coat)
    status(phase+' · '+(attack?flash+' · ':'')+'Health '+Math.max(0,hp)+' · Stamina '+Math.floor(energy))
    if(enemy<=0||hp<=0)end(enemy<=0?100:0,enemy<=0?'Bout won':'Bout lost')
   }
@@ -322,13 +312,13 @@ function play(i,practice=false){
    buttons('<div class="grid">'+btn('Jump',()=>{
     if(elapsed-jump>1&&stamina>=12){jump=elapsed;stamina-=12;beep(560)}
    },'red')+btn('Sprint',()=>{
-    const cost=34-level*4-endurance*2
+    const cost=34-level*4-endurance*2-(tech===0?8:0)
     if(elapsed-sprint>1.35&&stamina>=cost){sprint=elapsed;stamina-=cost}
    })+'</div>')
   },'red'))
   return (t,dt)=>{
    const u=start===null?0:t-start
-   const height=(42+jumping*3)*Math.sin(Math.min(1,t-jump)*Math.PI)
+   const height=(42+jumping*3+(tech===1?10:0))*Math.sin(Math.min(1,t-jump)*Math.PI)
    if(start!==null){
     dist+=dt*(t-slow<.65?53:t-sprint<1.35?164+speed*3:118+speed*2)
     stamina=Math.min(100,stamina+dt*6)
@@ -344,16 +334,25 @@ function play(i,practice=false){
    const rivalsAt=[u*(123+a.rank*2),u*(116+a.rank*2)]
    rivalsAt.forEach((d,j)=>{
     const gap=Math.min(...fences.map(f=>Math.abs(f-d)))
-    horse(78+d-dist+(j===0?30:-30)*Math.max(0,1-d/length),124+j*14-Math.max(0,34-gap*.62),1,j?green:blue,u)
+    horse(78+d-dist+(j===0?30:-30)*Math.max(0,1-d/length),124+j*14-Math.max(0,34-gap*.62),1,j?green:blue,u,false,j?'#61343a':'#d88945',Math.max(0,34-gap*.62))
    })
    for(const f of fences){
     const x=78+f-dist
-    rect(x-3,144,7,20,brown);rect(x-6,142,13,6,red);rect(x-3,142,6,6,white)
+    shadow(x,164,11)
+    rect(x-4,145,8,20,ink);rect(x-3,146,6,17,brown);rect(x-2,146,2,17,'#eda751')
+    rect(x-9,141,18,9,ink);rect(x-8,142,16,6,white)
+    for(let j=-8;j<7;j+=8)poly(red,[x+j,148,x+j+3,142,x+j+7,142,x+j+4,148],null)
    }
-   horse(78,163-height,1,coat,u,false,breeds[mount(i)?.type]?.color)
+   for(let n=0;n<6;n++){
+    const x=(n*68+1360-dist*1.35)%408-8
+    rect(x,173,6,10,ink);rect(x+1,174,3,7,brown)
+   }
+   horse(78,163-height,1,coat,u,false,breeds[mount(i)?.type]?.color,height)
+   // Track the player even when a rival wears the same colour.
+   poly(gold,[68,81-height,84,81-height,76,89-height])
    meter(13,17,stamina,gold);label(Math.round(dist/length*100)+'% · '+cleared+'/3 clear',232,24)
    const gap=fences[checked]-dist
-   status('Stamina '+Math.floor(stamina)+' · '+(t-slow<.65?'Clipped fence!':gap<95&&gap>26?'Jump now!':t-sprint<1.35?'Sprinting!':'Jump 12 · Sprint '+(34-level*4-endurance*2)))
+   status('Stamina '+Math.floor(stamina)+' · '+(t-slow<.65?'Clipped fence!':gap<95&&gap>26?'Jump now!':t-sprint<1.35?'Sprinting!':'Jump 12 · Sprint '+(34-level*4-endurance*2-(tech===0?8:0))))
    if(dist>=length){
     const place=rivalsAt.filter(d=>d>dist).length
     end(cleared*20+[40,22,5][place],['First!','Second','Third'][place])

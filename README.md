@@ -20,7 +20,7 @@ In another terminal, run `GAME_URL=http://127.0.0.1:4173/medievel-tourne/ npm te
 
 ## Career
 
-Tap Start Career and choose a sport. Beat a rival over three rounds to unlock the next licence. Train and upgrade equipment for a score bonus. Rest when tired, visit the village for friends and a sponsor, and win all five royal crowns before retiring at 40. Twelve weeks make a season. Your browser stores one active career and a local Hall of Fame per origin.
+Tap Start Career and choose a sport. Open **My leagues** to see your five divisions. Each starts at Unlicensed. Train and upgrade equipment for a score bonus. Rest when tired, visit the village for friends and a sponsor, and win all five royal crowns before retiring at 60. Twelve weeks make a season. Your browser stores one active career and a local Hall of Fame per origin.
 
 The prototype has no payment or ad integrations. Jersey 10 is bundled under the SIL Open Font License in Jersey10-LICENSE.txt.
 
@@ -28,7 +28,26 @@ The prototype has no payment or ad integrations. Jersey 10 is bundled under the 
 
 Create a peasant with a name, portrait, birthplace and one starting skill point. Win at home for 10 extra gold. Older careers keep their progress and receive the default identity, Rowan of Willowford.
 
-Open the calendar from the event banner. Weeks 1–11 rotate between regional Opens. Win in a sport to qualify for its week 12 championship. You can enter one final per year. Winning it pays 50 extra gold and awards a crown if you already hold that sport’s King’s licence. A lower-tier win advances your licence. Qualification resets every season. Any week-long activity in week 12 skips the final.
+You have 44 seasons of 12 weeks. The calendar shows home venues and fixture deadlines. Existing careers keep their earned licences, crowns and current final qualifications. Old results stay in the history. The new league tables begin with the current season.
+
+### League play
+
+Eight entrants compete in a round robin in each sport. Open **My leagues**, pick a table and select **Go to sport**. Each fixture can be played as an Open or a town trial. Both count as one match against the next rival. A win earns 3 points, a draw 1, a loss 0. Archery Opens retain their tie-break arrow. Ties in the table use wins, score difference and then entrant ID. A league title awards 30g at season end.
+
+Each sport has seven fixtures during weeks 1–11. The first deadline is week 5, then a match is due every week through week 11. Play early to make time for rest, training or another league. A missed fixture goes down as a 0–30 loss in that sport. Each round also settles the other three matches. You keep your division even if you sit out. Check last season’s results from the league table.
+
+### Promotion
+
+Finish in the top two and meet the goals on the **Licence card**. Trial victories count as league wins and earn the current town’s seal. Wins, distinct town seals and championships accumulate in that division until promotion. The separate requirement for fresh seals resets each season. After two career wins in a sport, equip one of its two techniques on the licence card. Switch freely between fixtures.
+
+| Division | League wins | Towns | Fresh towns per finals berth | Championship wins needed |
+| --- | ---: | ---: | ---: | ---: |
+| Unlicensed | 4 | 2 | — | Automatic County promotion at season end |
+| County | 7 | 3 | 1 | 1 |
+| Royal | 10 | 5 | 2 | 2 |
+| King’s | — | — | 3 | 1 for the crown |
+
+Week 12 allows one championship across all five sports. Play the original event followed by its trial. The raw minimum per leg is 50 at County, 65 at Royal and 75 at King’s. The rounded average plus one skill, gear and joy bonus must beat the displayed target. The two legs together cost 35 energy and 8 health on a win or 14 on a loss. Reserve enough for a loss to enter. The championship purse includes 50g extra. A week-long activity in week 12 skips the final.
 
 Visit the training grounds for skills, the blacksmith for weapons, or the stables for riding lessons and saddles. The tavern offers friendship and sponsorship. At home you can rest, work, improve your property or retire.
 
@@ -42,7 +61,17 @@ Choose Practice on any sport screen for unlimited attempts, including during fin
 - **Axe throwing** — Swipe right and up. Hold before release to check the arc and blade rotation. Heavy axes fly and turn more slowly. Upgraded axes forgive imperfect rotation.
 - **Horse racing** — Jump shortly before each fence. Sprint to overtake rivals. Each clean jump earns 20 points, with up to 40 for placement. Better saddles reduce sprint costs.
 
-The mobile smoke test uses Playwright touch events and a controlled browser clock for timed inputs.
+### Town trials
+
+Select **Town trial** before **Practice** or **Compete**. Practice is free. Trial entry costs 35 energy and requires 14 health. A win costs 8 health and pays 20g more than an Open.
+
+- **Pop-up range** — Tap the red target quickly. The closer to the centre, the better.
+- **Ring tilting** — Drag and hold the tip of your lance inside each approaching ring.
+- **Parry drill** — Memorise the sequence of cuts, then repeat it with Left, High and Right.
+- **Split the log** — Lock the axe over the gold notch and chop when the power marker crosses green.
+- **Mounted slalom** — Switch lanes to pass between the gold flags and avoid hay bales.
+
+The browser tests cover touch and mouse input, trial controls, league scoring and a simulated campaign through retirement.
 
 ## Rivals and The Medieval Times
 
@@ -54,7 +83,7 @@ Existing saves generate a roster when you continue. Previous scores remain intac
 
 ## Fame and fortune
 
-Open **Fame & fortune** from the grounds to track your title, weekly accounts and sponsors. Win an Open for 5 fame or a final for 12. A public appearance earns 3. Fame takes you from Peasant to Duke. Only the five crowns make you Grand Champion.
+Open **Fame & fortune** from the grounds to track your title, weekly accounts and sponsors. Win an Open for 5 fame, a town trial for 8 or a final for 12. A public appearance earns 3. Fame takes you from Peasant to Duke. Only the five crowns make you Grand Champion.
 
 - **Sponsors** require two friends. Compare the Turnip Guild, Foxbridge Forge and Royal Mint. Sign for 12 weeks, collect a signing bonus and meet the win target to renew immediately. Miss the target, leave early or accept a crooked endorsement and that sponsor withdraws for six weeks. Old Turnip Guild agreements keep their lifetime terms unless ended.
 - **Home** upgrades run from cottage through farmhouse, townhouse, manor and keep to castle. Buy a feather bed for recovery or hire a steward for joy. Weekly sponsor pay arrives before upkeep. A shortfall costs 8 joy and dismisses the steward. Gold never drops below zero.

@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "build": "node build.cjs",
-    "test": "node smoke.cjs && node smoke.cjs --desktop"
+    "test": "node smoke.cjs && node smoke.cjs --desktop && node campaign.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1"
