@@ -51,3 +51,13 @@ Each career has 50 active rivals. Open **Rivals** for each sport’s standings o
 Open **Times** on the grounds to read the latest issue. A star marks a new edition. The paper keeps the last 12 issues. Optional letters arrive after the first week and every two to four weeks thereafter. A decision costs no time and applies once. Letters expire after two weeks. Practice leaves the world unchanged.
 
 Existing saves generate a roster when you continue. Previous scores remain intact. Head-to-head records start with the first match played after the update.
+
+## Fame and fortune
+
+Open **Fame & fortune** from the grounds to track your title, weekly accounts and sponsors. Win an Open for 5 fame or a final for 12. A public appearance earns 3. Fame takes you from Peasant to Duke. Only the five crowns make you Grand Champion.
+
+- **Sponsors** require two friends. Compare the Turnip Guild, Foxbridge Forge and Royal Mint. Sign for 12 weeks, collect a signing bonus and meet the win target to renew immediately. Miss the target, leave early or accept a crooked endorsement and that sponsor withdraws for six weeks. Old Turnip Guild agreements keep their lifetime terms unless ended.
+- **Home** upgrades run from cottage through farmhouse, townhouse, manor and keep to castle. Buy a feather bed for recovery or hire a steward for joy. Weekly sponsor pay arrives before upkeep. A shortfall costs 8 joy and dismisses the steward. Gold never drops below zero.
+- **Village → Stables → My horses** lets you buy, name and train mounts. Assign a horse to racing, jousting or both. Speed increases pace, stamina reduces sprint cost, jump increases clearance and temperament reduces lance sway. Feed boosts all four for one competition and lowers injury risk after a loss. Injuries last two weeks. Horses retire after 144 weeks. A loan horse is always available. Practice consumes neither feed nor time.
+
+Existing careers retain their named property. Initial fame for older careers is estimated from licence tiers and crowns.

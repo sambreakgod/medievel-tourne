@@ -20,6 +20,7 @@ function results(i,entry,msg){
 }
 function play(i,practice=false){
  const a=s.stats[i],level=a.item,target=opponent(i).ratings[i],extra=bonus(a)
+ const [speed,endurance,jumping,temper]=horseStats(i)
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',
@@ -83,15 +84,15 @@ function play(i,practice=false){
   line(3,-22,12,-19+pose,ink,5);rect(11,-20+pose,4,4,dir===1?skin:'#fab978')
   c.restore()
  }
- function horse(x,y,dir,color,t,hide=false){
+ function horse(x,y,dir,color,t,hide=false,fur=brown){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
   for(let n=0;n<4;n++){
    const dx=n<2?-13:12
    line(dx,-16,dx+Math.sin(17*t+n*4)*9,-4+Math.cos(t*17+n*4)*3,ink,4)
   }
-  rect(-22,-30,43,18,ink);rect(-20,-28,38,13,brown);rect(-12,-30,22,15,color)
-  rect(13,-42,13,23,ink);rect(16,-40,9,18,brown);rect(19,-39,15,10,ink)
-  rect(22,-37,10,6,brown);rect(23,-36,2,2,white);rect(18,-46,4,6,ink)
+  rect(-22,-30,43,18,ink);rect(-20,-28,38,13,fur);rect(-12,-30,22,15,color)
+  rect(13,-42,13,23,ink);rect(16,-40,9,18,fur);rect(19,-39,15,10,ink)
+  rect(22,-37,10,6,fur);rect(23,-36,2,2,white);rect(18,-46,4,6,ink)
   line(-22,-28,-30,-16+Math.sin(t*14)*3,ink,5)
   if(!hide)knight(0,-21,1,color)
   c.restore()
@@ -246,7 +247,7 @@ function play(i,practice=false){
   return t=>{
    const u=start===null?0:t-start
    const travel=Math.min(1,u/meet)
-   const sway=Math.sin(u*7)*(6-level*1.6)
+   const sway=Math.sin(u*7)*(6-level*1.6)*(1-temper*.12)
    const aim=111-stance*12+sway,shield=111-zone*12
    if(u>=meet&&impact===null){
     impact=t
@@ -262,7 +263,7 @@ function play(i,practice=false){
    if(points>68)knight(r+after*90,122-115*after+210*after*after,-1,blue)
    rect(r-23,shield-12,15,25,ink);rect(r-21,shield-10,11,21,blue);rect(r-22,shield-2,13,5,gold)
    rect(0,132,320,6,brown)
-   horse(x,157,1,coat,u)
+   horse(x,157,1,coat,u,false,breeds[mount(i)?.type]?.color)
    line(x+11,117,x+40,(117+aim)/2,brown,4)
    if(impact===null||points<40)line(x+40,(117+aim)/2,x+61,aim,brown,4)
    else line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
@@ -321,15 +322,15 @@ function play(i,practice=false){
    buttons('<div class="grid">'+btn('Jump',()=>{
     if(elapsed-jump>1&&stamina>=12){jump=elapsed;stamina-=12;beep(560)}
    },'red')+btn('Sprint',()=>{
-    const cost=34-level*4
+    const cost=34-level*4-endurance*2
     if(elapsed-sprint>1.35&&stamina>=cost){sprint=elapsed;stamina-=cost}
    })+'</div>')
   },'red'))
   return (t,dt)=>{
    const u=start===null?0:t-start
-   const height=42*Math.sin(Math.min(1,t-jump)*Math.PI)
+   const height=(42+jumping*3)*Math.sin(Math.min(1,t-jump)*Math.PI)
    if(start!==null){
-    dist+=dt*(t-slow<.65?53:t-sprint<1.35?164:118)
+    dist+=dt*(t-slow<.65?53:t-sprint<1.35?164+speed*3:118+speed*2)
     stamina=Math.min(100,stamina+dt*6)
     if(dist>=fences[checked]){
      if(height>19){cleared++;beep(810)}
@@ -349,10 +350,10 @@ function play(i,practice=false){
     const x=78+f-dist
     rect(x-3,144,7,20,brown);rect(x-6,142,13,6,red);rect(x-3,142,6,6,white)
    }
-   horse(78,163-height,1,coat,u)
+   horse(78,163-height,1,coat,u,false,breeds[mount(i)?.type]?.color)
    meter(13,17,stamina,gold);label(Math.round(dist/length*100)+'% · '+cleared+'/3 clear',232,24)
    const gap=fences[checked]-dist
-   status('Stamina '+Math.floor(stamina)+' · '+(t-slow<.65?'Clipped fence!':gap<95&&gap>26?'Jump now!':t-sprint<1.35?'Sprinting!':'Jump 12 · Sprint '+(34-level*4)))
+   status('Stamina '+Math.floor(stamina)+' · '+(t-slow<.65?'Clipped fence!':gap<95&&gap>26?'Jump now!':t-sprint<1.35?'Sprinting!':'Jump 12 · Sprint '+(34-level*4-endurance*2)))
    if(dist>=length){
     const place=rivalsAt.filter(d=>d>dist).length
     end(cleared*20+[40,22,5][place],['First!','Second','Third'][place])

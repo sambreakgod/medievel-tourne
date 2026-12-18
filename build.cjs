@@ -5,7 +5,7 @@ const { Script } = require('node:vm')
 // Serve dist locally to exercise the project URL. Pages publishes the inner directory.
 const out = path.join(__dirname, 'dist', 'medievel-tourne')
 const assets = [
-  'index.html', 'landscape.js', 'career.js', 'world.js', 'arena.js', 'game.js',
+  'index.html', 'landscape.js', 'career.js', 'world.js', 'arena.js', 'economy.js', 'game.js',
   'jersey-10-latin-400-normal.woff2', 'Jersey10-LICENSE.txt'
 ]
 fs.rmSync(out, { recursive: true, force: true })

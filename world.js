@@ -118,13 +118,15 @@ const encounters=[
  ['A friendly wager','A rival challenges you to a dawn training session. The loser must polish both helmets.',
   ['Train together',{energy:-15,friends:1,joy:10}],['Polish helmets',{gold:12,joy:-4}]],
  ['Across the drawbridge','A wagon of turnips has overturned. The driver offers a reward.',
-  ['Help unload',{energy:-10,gold:16}],['Share your lunch',{gold:-3,joy:12}]]
+  ['Help unload',{energy:-10,gold:16}],['Share your lunch',{gold:-3,joy:12}]],
+ ['A crooked endorsement','A merchant wants you to swear his enchanted socks won the tournament. Your sponsor will hear about it.',
+  ['Take the bribe · lose sponsor and 5 fame',{gold:40},{scandal:true,fame:-5}],['Expose the fraud · +4 fame',{joy:5},{fame:4}]],
 ]
 function letter(){
  const event=s.world.pending
  if(!event)return hub()
  const [name,story,...choices]=encounters[event.index]
- function choose([action,changes]){
+ function choose([action,changes,effect]){
   if(Object.entries(changes).some(([key,value])=>s[key]+value<0))return letter()
   const result=[]
   for(const [key,value] of Object.entries(changes)){
@@ -133,6 +135,8 @@ function letter(){
    const delta=s[key]-old
    result.push((delta>0?'+':'')+delta+' '+key)
   }
+  if(effect?.scandal&&s.estate.contract)endContract(false)
+  if(effect?.fame)s.estate.fame=Math.max(0,s.estate.fame+effect.fame)
   const news=action+' · '+result.join(', ')
   s.world.issues[0].extra+=' '+news+'.'
   s.world.pending=null
