@@ -84,15 +84,20 @@ function sport(i,msg=''){
  <small>+3 per skill, +4 per gear level, +3 for 70+ joy. Each event costs 5 health, plus 5 on a loss.</small>
  ${msg?'<div class="note">'+msg+'</div>':''}<hr><div class="stack">
  ${eligible(a)?btn('Compete · 25 energy',()=>s.energy<25||s.health<10?sport(i,'Rest before competing.'):play(i),'red'):btn('View calendar',calendar)}
+ <div class="grid">${btn('Practice',()=>play(i,true))}${btn('Leaderboard',()=>board(i))}</div>
+ <small>${gear[i]} · ${effects[i]}</small>
  ${a.skill<5?btn('Train · 15 energy',()=>train(i,m=>sport(i,m))):''}
  ${a.item<3?btn('Upgrade '+gear[i]+' · '+price+'g',()=>upgrade(i,m=>sport(i,m))):''}
  ${btn('Back',()=>hub())}</div>`)
 }
-function finish(i,points){
+function finish(i,points,rounds=[]){
  const a=s.stats[i],score=Math.round(points/3)+bonus(a),target=difficulty(a.rank),win=score>target
+ const entry={name:eventName(),week:s.week,score,target,rounds,win}
+ a.best=Math.max(a.best||0,score)
+ a.history=[entry,...(a.history||[])].slice(0,5)
  let prize=win?payout(a):5
  s.gold+=prize;s.energy-=25;s.health-=win?5:10;s.joy=cap(s.joy+(win?10:-8))
- let msg=win?'Victory!':'Defeat. Even the goose saw that.'
+ let msg=win?'':'Even the goose saw that.'
  if(win&&!finalWeek()){
   a.season=Math.floor(s.week/12)
   msg+=' Qualified for week 12!'
@@ -100,91 +105,6 @@ function finish(i,points){
  if(win&&a.rank<3)msg+=' '+tiers[++a.rank]+' licence earned!'
  else if(win&&finalWeek()){a.won=true;msg+=crowns()===5?' Grand Champion!':' Royal crown won!'}
  beep(win?880:150)
- if(!advance())hub(msg+' '+score+' vs '+target+' · +'+prize+'g')
+ if(!advance())results(i,entry,msg+' +'+prize+'g')
 }
 title()
-
-function play(i){
- const tips=['Tap the moving bullseye. Aim for the gold!','Strike as the lance crosses the shield’s gold stripe.','Parry from the side of the red attack before the bar runs out.','Tap to set the angle, then power. Hit both gold marks.','Jump just before each fence. Land the horse safely beyond it.']
- page(()=>`<h2>${sports[i]}</h2><p>${tips[i]}</p><div id="round"></div>
- <canvas id="arena" width="240" height="130"></canvas><div class="stack" id="controls"></div>`)
- const canvas=document.querySelector('#arena'),c=canvas.getContext('2d'),controls=document.querySelector('#controls')
- let turn=0,total=0,begin,side,x,y,angle,locked,jump,last=''
- const ink='#332439',red='#cf3340',cream='#fff1b7',gold='#ffc536'
- function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)}
- function label(str,x,y){c.fillStyle=ink;c.font='18px Jersey';c.textAlign='center';c.fillText(str,x,y)}
- function ring(x,y,r,color){for(let j=-r;j<=r;j++){let a=Math.floor(Math.sqrt(r*r-j*j));rect(x-a,y+j,a*2+1,1,color)}}
- function next(){
-  locked=false;angle=null;jump=null;side=Math.random()<.5?0:1;begin=performance.now()
-  document.querySelector('#round').textContent='Round '+(turn+1)+'/3 · Beat '+difficulty(s.stats[i].rank)+' average'
-  controls.innerHTML=[
-   '<p>Tap inside the field to shoot</p>',
-   btn('Strike',()=>score(100-3*Math.abs(y-65)),'red'),
-   '<div class="grid">'+[0,1].map((n)=>btn(n?'Right':'Left',()=>score(n===side?100:0),'red')).join('')+'</div>',
-   btn('Set angle',axe,'red'),
-   btn('Jump',()=>{if(!locked&&jump===null)jump=performance.now()},'red')
-  ][i]
-  draw()
- }
- function score(n){
-  if(locked)return
-  locked=true;cancelAnimationFrame(frame);n=Math.max(0,Math.round(n));total+=n;turn++
-  beep(260+n*5);last=n+' points'
-  controls.innerHTML=btn(last+' · '+(turn===3?'Results':'Next round'),turn===3?()=>finish(i,total):next,'red')
- }
- function axe(){
-  if(angle===null){angle=x;controls.firstChild.textContent='Set power'}
-  else score(100-1.2*(Math.abs(angle-120)+Math.abs(x-166)))
- }
- canvas.onpointerdown=e=>{
-  if(i!==0||locked)return
-  let r=canvas.getBoundingClientRect(),a=(e.clientX-r.left-3)*240/canvas.clientWidth,b=(e.clientY-r.top-3)*130/canvas.clientHeight
-  rect(a-2,b-2,5,5,ink);score(100-3*Math.hypot(x-a,y-b))
- }
- function draw(){
-  if(locked)return
-  const now=performance.now(),t=(now-begin)/1000
-  rect(0,0,240,130,'#92ddfa');rect(0,91,240,39,'#91c34a');rect(0,98,240,24,'#dfa261')
-  for(let j=0;j<240;j+=24){rect(j,76,4,22,'#924e39');rect(j,81,24,4,'#b87446')}
-  if(i===0){
-   x=Math.round(120+75*Math.sin(t*1.9+turn));y=Math.round(62+26*Math.cos(t*2.4))
-   rect(x-3,y,6,55,'#814239');[ink,cream,red,cream,red,gold].forEach((color,j)=>ring(x,y,[33,30,24,18,12,6][j],color))
-  }else if(i===1){
-   y=65+49*Math.sin(t*3.25+turn)
-   for(let j=0;j<64;j++){
-    let a=Math.min(28,64-j)
-    rect(185-a,33+j,a*2,1,ink);if(a>3&&j>2)rect(188-a,33+j,2*a-6,1,red)
-   }
-   rect(160,60,50,10,gold);rect(181,36,8,54,gold)
-   rect(0,y-3,145,6,ink);rect(0,y-2,145,3,'#f39d55')
-   for(let a=0;a<15;a++)rect(140+a,y-7+a/2,1,15-a,cream)
-  }else if(i===2){
-   rect(30,15,180,9,ink);rect(32,17,Math.max(0,176*(1-t/1.65)),5,red)
-   rect(95,61,50,40,ink);rect(101,36,38,33,ink);rect(104,39,32,25,'#bfcce2');rect(104,48,32,8,ink)
-   let a=side?178:62
-   rect(a-4,32,8,49,red);rect(a-14,76,28,6,ink);rect(a-3,82,6,15,ink)
-   label(side?'RIGHT':'LEFT',a,117)
-   if(t>1.65)return score(0)
-  }else if(i===3){
-   x=120+90*Math.sin(t*(angle===null?2.7:3.6))
-   for(let j=0;j<2;j++){
-    let a=44+48*j
-    label(j?'Power':'Angle',120,a-8);rect(25,a,190,14,ink);rect(j?155:109,a,22,14,gold)
-    if(!j||angle!==null)rect((!j&&angle!==null?angle:x)-2,a-3,5,20,red)
-   }
-  }else{
-   const speed=86+turn*14
-   x=245-t*speed
-   const elapsed=jump===null?0:(now-jump)/1000
-   y=96-Math.max(0,50*Math.sin(Math.min(1,elapsed/1.02)*Math.PI))
-   rect(x,74,9,32,ink);rect(x-2,74,13,6,red)
-   rect(43,y-13,35,15,'#783a32');rect(69,y-24,16,16,'#783a32');rect(80,y-20,9,9,'#783a32')
-   rect(80,y-22,2,2,cream);rect(53,y-24,11,13,red);rect(52,y-34,12,11,ink)
-   for(let j of [45,69])rect(j,y,5,9,ink)
-   if(x<=78&&x>=34&&y>65)return score(0)
-   if(x<34)return score(100)
-  }
-  frame=requestAnimationFrame(draw)
- }
- next()
-}
