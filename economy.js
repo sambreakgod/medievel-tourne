@@ -60,7 +60,7 @@ function settleWeek(match){
 }
 function estate(msg=''){
  const e=s.estate,next=standing()+1
- page(()=>districtHeader(5)+`<div class="row">${portrait(s.hero)}<h2>Fame &amp; fortune</h2></div>
+ page('estate',()=>districtHeader(5)+`<div class="row">${portrait(s.hero)}<h2>Fame &amp; fortune</h2></div>
  <h3>${socialTitle()}</h3>
  <div class="note">Reputation · ${e.fame}
  ${crowns()===5?'':next<titles.length?`<meter max="${thresholds[next]}" value="${e.fame}"></meter><small>${titles[next]} at ${thresholds[next]}</small>`:' · Earn five crowns to become Grand Champion'}</div>
@@ -90,14 +90,14 @@ function sign(id){
 }
 function contracts(){
  const e=s.estate,c=e.contract
- page(()=>header()+`<h2>Sponsors</h2><p>${s.friends} friends · ${e.fame} fame</p>
+ page('guild',()=>header()+`<h2>Sponsors</h2><p>${s.friends} friends · ${e.fame} fame</p>
  <p>Make two friends to sign. A deal lasts 12 weeks. Earn 2 fame on signing. Hit your target to sign again immediately. Miss it and that sponsor takes six weeks off.</p>
  ${sponsors.map((p,id)=>{
   const lock=e.banned[id]-s.week
   const reason=lock>0?'Returns in '+lock+' weeks':s.friends<2?'Needs two friends':e.fame<p.fame?'Needs '+p.fame+' fame':c?'One contract at a time':''
   return `<hr><h3>${p.name}</h3>`+(c?.id===id?
    `<p>Active · +${p.pay}g weekly · ${c.legacy?'Lifetime':c.wins+'/'+p.target+' wins · '+c.left+' weeks left'}</p>`+
-   btn('End contract',()=>page(()=>`<h2>Leave ${p.name}?</h2><p>Six weeks before they return. Lifetime terms cannot be recovered.</p><div class="stack">${btn('Confirm departure',()=>{endContract(false);save();contracts()})}${btn('Stay',contracts)}</div>`)):
+   btn('End contract',()=>page('guild',()=>`<h2>Leave ${p.name}?</h2><p>Six weeks before they return. Lifetime terms cannot be recovered.</p><div class="stack">${btn('Confirm departure',()=>{endContract(false);save();contracts()})}${btn('Stay',contracts)}</div>`)):
    `<p>${p.fee}g on signing · +${p.pay}g weekly · ${p.target} win(s)</p>`+(reason?'<small>'+reason+'</small>':btn('Sign with '+p.name,()=>{sign(id);contracts()},'red')))
  }).join('')}<hr>${btn('Back',()=>estate())}`)
 }
@@ -129,22 +129,18 @@ function horseStats(i){
 }
 function horseCard(type,stats){
  const breed=breeds[type]
- const card=document.createElement('canvas')
- card.width=148;card.height=110
- const {horse}=scenery(card.getContext('2d'),4)
- horse(37,48,1,coats[s.hero.coat],0,true,breed.color)
- return `<div class="row"><img width="86" src="${card.toDataURL()}" alt="">
+ return `<div class="row">
  <span>${breed.name}<br><small>${abilities.map((v,j)=>v+' '+stats[j]).join(' · ')}</small></span></div>`
 }
 function stable(msg=''){
  const e=s.estate
- page(()=>header()+`<div class="feature">${tile(9)}<h2>My horses</h2></div><p>A free loan horse covers empty slots, injuries and retirement. Owned horses retire after 12 seasons.</p>
+ page('stable',()=>header()+`<div class="feature">${tile(9)}<h2>My horses</h2></div><p>A free loan horse covers empty slots, injuries and retirement. Owned horses retire after 12 seasons.</p>
  ${msg?'<p class="note">'+msg+'</p>':''}
  <div class="stack">${btn('Horse market',()=>market(),'red')}${btn('Back to stables',()=>visit(3))}
  ${e.horses.map((h,id)=>btn(escapeText(h.name)+' · '+(h.retired?'Retired':h.injury?'Injured':breeds[h.type].name)+'<br><small>'+[1,4].filter(i=>mount(i)===h).map(i=>sports[i]).join(' · ')+'</small>',()=>horseDetail(id))).join('')}</div>`)
 }
 function market(msg=''){
- page(()=>header()+`<div class="feature">${tile(9)}<h2>Horse market</h2></div><label>Name your horse<input id="horseName" maxlength="18" placeholder="Buttercup"></label>
+ page('market',()=>header()+`<div class="feature">${tile(9)}<h2>Horse market</h2></div><label>Name your horse<input id="horseName" maxlength="18" placeholder="Buttercup"></label>
  ${msg?'<p>'+msg+'</p>':''}
  ${breeds.map((b,type)=>'<hr>'+horseCard(type,b.stats)+btn('Buy '+b.name+' · '+b.price+'g',()=>{
   if(s.gold<b.price)return market('Not enough gold.')
@@ -156,7 +152,7 @@ function market(msg=''){
 function horseDetail(id,msg=''){
  const e=s.estate,h=e.horses[id]
  const back=text=>horseDetail(id,text)
- page(()=>header()+`<h2 class="player">${escapeText(h.name)}</h2>${horseCard(h.type,h.stats)}
+ page({place:"stable",mount:h.type},()=>header()+`<h2 class="player">${escapeText(h.name)}</h2>${horseCard(h.type,h.stats)}
  <p>${h.retired?'Retired to pasture':h.injury?'Recovery · '+h.injury+' weeks':144+h.bought-s.week+' weeks until retirement'}</p>
  ${msg?'<p class="note">'+msg+'</p>':''}
  <div class="stack">${btn('Back to horses',()=>stable())}

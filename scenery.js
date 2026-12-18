@@ -73,13 +73,19 @@ function scenery(c,i){
    line(X,Y,X+(x-X)*.26,Y+(y-Y)*.26,k%2?white:gold,2.5*(1-f))
   }
  }
+ // Keep the original playable drawing path when WebGL is unavailable.
+ function live(pose){
+  if(!districts3D.action(pose||{}))return false
+  c.clearRect(0,0,320,180)
+  return true
+ }
  function label(str,x,y,color=white,bg=ink){
-  c.textAlign='center';c.font='17px Jersey'
-  const w=Math.ceil(c.measureText(str).width/2)+7
-  rect(x-w-1,y-15,w*2+2,21,ink);rect(x-w,y-14,w*2,18,gold)
-  rect(x-w+1,y-13,w*2-2,16,bg)
-  rect(x-w+2,y-13,2*w-4,1,'#ffffff4d')
+  c.save()
+  c.textAlign='center';c.font='700 12px Fredoka, sans-serif'
+  c.lineJoin='round';c.lineWidth=3.4
+  c.strokeStyle=bg;c.strokeText(str,x,y)
   c.fillStyle=color;c.fillText(str,x,y)
+  c.restore()
  }
  function meter(x,y,value,color,w=80){
   rect(x-1,y-1,w+2,10,ink);rect(x,y,w,8,'#eca846');rect(x+1,y+1,w-2,6,ink)
@@ -235,5 +241,5 @@ function scenery(c,i){
   disc(0,-5,2,brass);disc(0,-5,1,white);disc(0,4,2,gold)
   c.restore()
  }
- return {targetFace,sparks,helm,rect,line,disc,shadow,poly,label,meter,field,knight,horse,shield,sword,ink,red,gold,white,brown,blue,green,steel,silver}
+ return {live,targetFace,sparks,helm,rect,line,disc,shadow,poly,label,meter,field,knight,horse,shield,sword,ink,red,gold,white,brown,blue,green,steel,silver}
 }

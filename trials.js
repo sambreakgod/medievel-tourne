@@ -30,8 +30,12 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
    grade(d>radius?0:Math.max(70,110-d/radius*40),d>radius?'Miss':d<radius*.3?'Bullseye':'Hit')
   }
   return t=>{
-   field(t)
-   for(let j=0;j<3;j++){
+   const travel=Math.min(1,(.48-delay)*6)
+   const live=art.live({t,x,y,radius,lane,pull:shot?0:1,shot:shot?{
+    x:86+(aimed[0]-86)*travel,y:119+(aimed[1]-119)*travel,angle:Math.atan2(aimed[1]-119,aimed[0]-86)
+   }:null})
+   if(!live)field(t)
+   if(!live)for(let j=0;j<3;j++){
     const u=116+80*j,v=j===lane?y:92+Math.sin(t*3+j)*17
     const scale=j===lane?radius:18
     line(u,v,u,142,ink,5);line(u,v,u,142,'#bd7238',3)
@@ -41,11 +45,12 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
    }
    if(shot){
     art.sparks(...aimed,1-delay/.48)
-    const travel=Math.min(1,(.48-delay)*6)
-    const X=86+(aimed[0]-86)*travel,Y=119+(aimed[1]-119)*travel
-    line(X-19,Y+10,X,Y,ink,4);line(X-19,Y+10,X,Y,white,2);disc(X-19,Y+10,3,red)
+    if(!live){
+     const X=86+(aimed[0]-86)*travel,Y=119+(aimed[1]-119)*travel
+     line(X-19,Y+10,X,Y,ink,4);line(X-19,Y+10,X,Y,white,2);disc(X-19,Y+10,3,red)
+    }
    }
-   view.archery(t,...(shot?aimed:[x,y]),shot?0:1)
+   if(!live)view.archery(t,...(shot?aimed:[x,y]),shot?0:1)
    if(t>=time)grade(0,'Too slow')
    return [1-t/time,'Tap the red target']
   }
@@ -62,15 +67,16 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
   canvas.onpointermove=e=>{if(e.buttons)steer(e)}
   return t=>{
    const f=Math.min(1,t/time),z=.5+.5*f*f
-   view.course(t,round+f)
    const X=160+(x-160)*z,Y=66+(y-66)*z
+   const live=art.live({t,x:X,y:Y,radius:radius*z,lean:(aim[0]-160)/800})
+   if(!live)view.course(t,round+f)
    const post=X+(x<160?-38:38)*z
    line(post,145,post,Y-25*z,ink,6*z);line(post,145,post,Y-25*z,'#cf8347',3*z)
    line(post,Y-24*z,X,Y-24*z,ink,3*z);line(X,Y-24*z,X,Y-radius*z,gold,2*z)
-   for(const [color,w] of [[ink,10],[gold,6],[white,2]]){
+   if(!live)for(const [color,w] of [[ink,10],[gold,6],[white,2]]){
     c.beginPath();c.arc(X,Y,radius*z,0,2*Math.PI);c.strokeStyle=color;c.lineWidth=w*z;c.stroke()
    }
-   view.rider(149,176,t,(aim[0]-160)/800,active)
+   if(!live)view.rider(149,176,t,(aim[0]-160)/800,active)
    line(163,155,...aim,ink,4)
    poly(white,[166,157,aim[0],aim[1],176,154])
    for(let k=1;k<=4;k++)line(171+(aim[0]-171)*k/6,155+(aim[1]-155)*k/6,175+(aim[0]-171)*k/6,155+(aim[1]-155)*k/6,red,3)
@@ -96,16 +102,19 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
   return t=>{
    const showing=t<watch,k=Math.floor(t/pace),d=showing?pattern[k]:reply
    const raised=showing?t%pace<pace*.77:t<flash
-   field(t)
-   if(active&&showing&&k!==sounded){sounded=k;beep([330,440,554][d])}
-   c.save();c.translate(164,139);c.scale(1.57,1.57)
-   knight(0,0,-1,blue,0,t)
-   sword(-13,-19,1,showing&&raised?(d-1)*1.15:.34,showing&&raised)
-   c.restore()
    const angle=!showing&&raised?(d-1)*.96:.38
-   view.limb(87,152,109+angle*26,119)
-   c.save();c.translate(109+angle*26,119);c.scale(1.8,1.8);sword(0,0,1,angle,false);c.restore()
-   view.back(76,151,1.15,t,angle*.13)
+   const live=art.live({t,x:89,r:172,swing:angle,strike:raised?.06:.62,tilt:showing&&raised?(1-d)*1.15:0})
+   if(!live)field(t)
+   if(active&&showing&&k!==sounded){sounded=k;beep([330,440,554][d])}
+   if(!live){
+    c.save();c.translate(164,139);c.scale(1.57,1.57)
+    knight(0,0,-1,blue,0,t)
+    sword(-13,-19,1,showing&&raised?(d-1)*1.15:.34,showing&&raised)
+    c.restore()
+    view.limb(87,152,109+angle*26,119)
+    c.save();c.translate(109+angle*26,119);c.scale(1.8,1.8);sword(0,0,1,angle,false);c.restore()
+    view.back(76,151,1.15,t,angle*.13)
+   }
    label(showing?(raised?names[d]:'·'):'Your turn',160,49)
    if(!showing&&t>watch+replyTime)grade(100*hits/pattern.length,'Time up')
    return [showing?1-t/watch:1-(t-watch)/(replyTime),showing?'Watch · '+(k+1)+' / '+pattern.length:'Repeat · '+index+' / '+pattern.length]
@@ -123,28 +132,33 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
    }
   },'red'))
   return t=>{
-   field(t)
    if(locked===null)blade=177+82*Math.sin(t*(2+rank*.45)*(tech===1?.7:1))
    else if(!delay)power=50-50*Math.cos((t-lockTime)*(3+rank*.47))
-   poly('#733b27',[85,108,250,108,277,139,266,157,80,157,66,134])
-   poly('#dc9145',[85,108,250,108,277,135,66,135])
-   for(let n=0;n<7;n++)line(89+25*n,139,90+25*n,153,'#49212b',3)
-   line(x,109,x,135,ink,22+6*assist);line(x,109,x,135,gold,18+6*assist)
-   for(let n=0;n<11;n++){
-    const q=84+n*16
-    line(q,140,q+6,146,'#b16032',2)
-    line(q+3,150,q+12,151,'#4f2026',1.5)
-    line(q+3,113,q+10,114,'#ffe28b',1.5)
+   const Y=delay?109:56+power*.16
+   const live=art.live({t,x,blade,y:Y})
+   if(!live)field(t)
+   if(!live){
+    poly('#733b27',[85,108,250,108,277,139,266,157,80,157,66,134])
+    poly('#dc9145',[85,108,250,108,277,135,66,135])
+    for(let n=0;n<7;n++)line(89+25*n,139,90+25*n,153,'#49212b',3)
+    line(x,109,x,135,ink,22+6*assist);line(x,109,x,135,gold,18+6*assist)
+    for(let n=0;n<11;n++){
+     const q=84+n*16
+     line(q,140,q+6,146,'#b16032',2)
+     line(q+3,150,q+12,151,'#4f2026',1.5)
+     line(q+3,113,q+10,114,'#ffe28b',1.5)
+    }
    }
    if(delay){
     line(blade,111,blade-8,150,ink,4)
     art.sparks(blade,118,1-delay/.48)
    }
-   const Y=delay?109:56+power*.16
    line(blade,87,blade,132,red,3)
-   const body=blade-62
-   view.limb(body+16,153,blade-21,143);view.axe(blade,Y)
-   view.back(body,149,1.2,t,delay?.29:.1)
+   if(!live){
+    const body=blade-62
+    view.limb(body+16,153,blade-21,143);view.axe(blade,Y)
+    view.back(body,149,1.2,t,delay?.29:.1)
+   }
    if(locked!==null){
     rect(103,41,154,14,ink);rect(105+(goal-zone)*1.5,43,zone*3,10,green)
     rect(103+1.5*power,40,4,16,white)
@@ -165,9 +179,11 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
    const f=Math.min(1,t/time),z=f*f
    const step=dt*((tech===0?6:4.5)+assist*1.6)
    position+=Math.sign(desired-position)*Math.min(step,Math.abs(desired-position))
-   view.course(t,round+f)
+   const miss=Math.abs(lane-1-position)>.36,rescue=miss&&tech===1&&!used
+   const live=art.live({t,z,lane,position,rescue:rescue&&f>.8?22:0,lean:(desired-position)*.16})
+   if(!live)view.course(t,round+f)
    const Y=108+59*z
-   for(let j=0;j<3;j++){
+   if(!live)for(let j=0;j<3;j++){
     const X=160+(j-1)*(36+47*z)
     c.save();c.translate(X,Y);c.scale(.44+.56*z,.44+.56*z)
     if(lane===j){
@@ -185,8 +201,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
     }
     c.restore()
    }
-   const miss=Math.abs(lane-1-position)>.36,rescue=miss&&tech===1&&!used
-   view.rider(160+83*position,164-(rescue&&f>.8?22:0),t,(desired-position)*.16,active)
+   if(!live)view.rider(160+83*position,164-(rescue&&f>.8?22:0),t,(desired-position)*.16,active)
    if(!miss)arrived??=f
    else arrived=null
    if(f>=1&&!delay){

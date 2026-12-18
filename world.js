@@ -92,7 +92,7 @@ function weeklyWorld(match){
 function newspaper(index=0){
  const w=s.world,issue=w.issues[index]
  if(index===0){w.unread=false;save()}
- page(()=>districtHeader(7)+`<article class="paper"><div class="edition">✦ &nbsp; ${dateLine(issue.week)} &nbsp; ✦</div>
+ page('press',()=>districtHeader(7)+`<article class="paper"><div class="edition">✦ &nbsp; ${dateLine(issue.week)} &nbsp; ✦</div>
  <h2>The Medieval Times</h2><h3>${escapeText(issue.title)}</h3>
  <p>${escapeText(issue.story)}</p>
  ${issue.extra?'<hr><small>AROUND THE REALM</small><p>'+escapeText(issue.extra)+'</p>':''}
@@ -136,7 +136,7 @@ function letter(){
   s.world.pending=null
   hub(news)
  }
- page(()=>header()+`<h3>Letter from ${escapeText(event.rival)}</h3><h2>${name}</h2><p>${story}</p>
+ page('letter',()=>header()+`<h3>Letter from ${escapeText(event.rival)}</h3><h2>${name}</h2><p>${story}</p>
  <small>No time cost · Expires in ${event.expires-s.week} week(s)</small><hr>
  <div class="stack">${choices.map(option=>{
   const [label,changes]=option
@@ -148,29 +148,34 @@ function letter(){
 
 function profile(r,back){
  const [trait,quote]=traits[r.trait]
- page(()=>`<div class="row player">${portrait(r)}<span>${r.name}<br><small>Age ${r.age} · ${r.age>=40?'Retired':trait}</small></span></div>
+ page({place:"challenger",hero:r},()=>`<div class="row player">${portrait(r)}<span>${r.name}<br><small>Age ${r.age} · ${r.age>=40?'Retired':trait}</small></span></div>
  <hr><p>${quote}</p><h3>Specialty · ${sports[r.specialty]}</h3>
  <small>Sport · Rating · Your wins and losses</small>
  ${sports.map((name,i)=>`<div class="row fixture"><span>${name}</span><span>${r.ratings[i]} &nbsp; ${r.duels[i].join('–')}</span></div>`).join('')}
  ${rivalSocial(r,back)}<hr>${btn('Back',back)}`)
 }
 function league(){
- const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
- page(()=>districtHeader(2)+`<h2>Rivals</h2><p>50 rivals · 12 weeks per season · Rivals retire at 40 · You retire at ${retirementAge}</p>
- <div class="stack">${sports.map((name,i)=>{
+ page('rivals',()=>districtHeader(2)+`<div class="activities">
+ <div class="crossroads">${btn('Back',()=>hub())}<h2>Rivals</h2>${btn('Head to head',duels)}</div>
+ <div>50 rivals · 12 weeks per season · Rivals retire at 40 · You retire at ${retirementAge}</div>
+ ${chooseSport((a,i)=>{
   const rank=standings(i).findIndex(row=>!row.r)+1
-  return btn('<span class="row">'+name+'<small>'+(rank?'#'+rank:'Unranked')+'</small></span>',()=>board(i,league))
- }).join('')}${btn('Back',()=>hub(),'red')}</div>
- <hr><h3>Head to head</h3><div class="stack">${past.map(r=>{
+  return rank?'#'+rank:'Unranked'
+ },i=>board(i,league))}</div>`)
+}
+function duels(){
+ const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
+ page('duels',()=>header()+`<div class="row"><h2>Head to head</h2>${btn('Back',league)}</div>
+ <div class="stack">${past.map(r=>{
   const count=r.duels.reduce(([x,y],[w,l])=>[x+w,y+l],[0,0])
-  return btn(r.name+' · '+count.join('–')+(r.age>=40?' (retired)':''),()=>profile(r,league))
+  return btn(r.name+' · '+count.join('–')+(r.age>=40?' (retired)':''),()=>profile(r,duels))
  }).join('')||'Compete to meet your first rival.'}</div>`)
 }
 function board(i,back=()=>sport(i),offset=0){
  const rows=standings(i),a=s.stats[i]
  const rank=rows.findIndex(row=>!row.r)+1
  const here=()=>board(i,back,offset)
- page(()=>`<div class="row"><h2>${sports[i]}</h2>${btn('Back',back)}</div><h3>World rankings</h3>
+ page('rankings',()=>`<div class="row"><h2>${sports[i]}</h2>${btn('Back',back)}</div><h3>World rankings</h3>
  <small>Your best against active rivals’ current ratings</small>
  <p class="note player">${rank?'#'+rank+' · '+escapeText(s.hero.name)+' (best) · '+a.best:'Compete to earn a ranking.'}</p>
  <div class="stack rankings">${rows.slice(offset,offset+8).map(({r,score},j)=>{

@@ -22,6 +22,7 @@ function createHero(){
    `<span aria-label="${label} ${names[i]}" style="background:${color}"></span>`,()=>{
     hero[key]=i
     document.querySelector('#hero').innerHTML=portrait(hero)
+    districts3D.show(document.getElementById('world'),{place:'creator',hero})
     mark(key)
    },'swatch '+key)).join('')}</div>`
  }
@@ -33,7 +34,7 @@ function createHero(){
   hero.town=Number(document.querySelector('#town').value)
   start(hero,Number(document.querySelector('#talent').value))
  }
- page(()=>`<h2>Create your champion</h2><h3>Peasant · Age 16</h3>
+ page({place:"creator",hero},()=>`<h2>Create your champion</h2><h3>Peasant · Age 16</h3>
  <div class="row identity"><div id="hero">${portrait(hero)}</div><div class="stack">
  ${swatches('Skin','skin',complexions,['light','tan','brown','dark'])}
  ${swatches('Hair','hair',locks,['brown','gold','red','black'])}
@@ -47,7 +48,7 @@ function createHero(){
 function calendar(){
  const first=s.week-week()+1
  const entries=sports.filter((_,i)=>qualified(s.stats[i]))
- page(()=>`<div class="row"><h2>Season ${age()-15}</h2>${btn('Back',()=>hub())}</div>
+ page('calendar',()=>`<div class="row"><h2>Season ${age()-15}</h2>${btn('Back',()=>hub())}</div>
  <p>Each league has 7 fixtures. Play early or by each deadline. Finish top two and meet the licence goals. Weeks 4, 8 and 12 bring a cup. A qualified final replaces the Winter Cup. Save 35 energy and 14 health.</p>
  <div class="note">Qualified · ${entries.join(', ')||'None yet'}</div>
  ${Array.from({length:12},(_,i)=>{
@@ -59,7 +60,7 @@ function calendar(){
 }
 
 function village(){
- page(()=>districtHeader(1)+`<div class="places">
+ page('village',()=>districtHeader(1)+`<div class="places">
  ${locationTitle(towns[s.hero.town]+' Village')}
  <div class="location-map street">
  <picture>
@@ -86,8 +87,11 @@ function upgrade(i,done){
 }
 function visit(place,msg=''){
  const back=text=>visit(place,text)
+ if(place===0)return groundsSection('Training grounds',()=>
+  '<div>Earn a star to advance. Cleared levels are free to replay.</div>'+
+  chooseSport(a=>cleared(a)+'/20 cleared',i=>trainingSport(i,undefined,'',()=>back())),village)
  function services(){
-  if(place===0)return '<p>Earn a star to advance. Cleared levels are free to replay.</p>'+sports.map((name,i)=>btn(name+' · '+cleared(s.stats[i])+'/20',()=>trainingSport(i,undefined,'',()=>back()))).join('')
+
   if(place===1||place===3){
    const ids=place===1?[0,1,2,3]:[4]
    return '<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
@@ -101,8 +105,8 @@ function visit(place,msg=''){
    btn('Compare sponsors',contracts)
   return property(back)+btn('Rest · 1 week',rest)+
    btn('Work the fields · +15g · 1 week',()=>{if(s.energy<15)return back('Rest first.');s.energy-=15;s.gold+=15;if(!advance())back()})+
-   btn('Retire at age '+age(),()=>page(()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
+   btn('Retire at age '+age(),()=>page('honours',()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
  }
- page(()=>header()+`<div class="feature">${tile(6+place)}<h2>${['Training grounds','Blacksmith','Tavern','Stables',homes[s.home]][place]}</h2></div>
+ page(['practice','forge','inn','stable','estate'][place],()=>header()+`<div class="feature">${tile(6+place)}<h2>${['Training grounds','Blacksmith','Tavern','Stables',homes[s.home]][place]}</h2></div>
  ${msg?'<p class="note">'+msg+'</p>':''}<div class="stack">${services()}${btn('Back to village',village,'red')}</div>`)
 }

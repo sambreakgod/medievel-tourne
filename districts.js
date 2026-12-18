@@ -2,18 +2,23 @@
 // world offset and its position down the screen (0–100). Models stay in proportion.
 const districts3D=(()=>{
  let renderer,camera,active,view,frame,previous=0,aspect=0,elapsed=0
+ let context,state,lastPose
+ const repaint=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window)
  let pending,slowFrames=0,pixelLimit=1900000
  const scenes=new Map(),motion=matchMedia('(prefers-reduced-motion: reduce)')
  const angle=.55,depth=1/Math.sin(angle)
  function stop(){
-  cancelAnimationFrame(frame)
+  cancel(frame)
+  view?.classList.remove("live")
+  state={}
   active=null
   view=null
  }
  function draw(now){
   if(!view||!active||document.hidden||renderer.getContext().isContextLost())return
-  if(!motion.matches)frame=requestAnimationFrame(draw)
-  if(previous&&now-previous<33)return
+  if(!motion.matches||context.place==="match")frame=repaint(draw)
+  const game=context.place==='match'
+  if(previous&&(now-previous<33||game&&state===lastPose))return
   // Never queue another animation frame while the GPU is still busy.
   const gl=renderer.getContext()
   if(pending){
@@ -31,27 +36,31 @@ const districts3D=(()=>{
    }
   }
   previous=now
-  for(const animate of active.animations)animate(elapsed)
+  lastPose=state
+  for(const animate of active.animations)animate(game?state.t||0:elapsed)
+  active.move?.(state)
+
   renderer.render(active.scene,camera)
-  if(gl.fenceSync&&!motion.matches)pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if(gl.fenceSync&&(!motion.matches||game))pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
  }
  function fit(w,h){
   const scale=Math.min(devicePixelRatio||1,2,Math.sqrt(pixelLimit/(w*h)))
   const rw=Math.ceil(w*scale),rh=Math.ceil(h*scale)
   if(renderer.domElement.width!==rw||renderer.domElement.height!==rh)renderer.setSize(rw,rh,false)
  }
+ function dispose({scene,sun,material}){
+  scene.traverse(o=>o.geometry?.dispose())
+  material.dispose()
+  sun.shadow.dispose()
+ }
  function refresh(){
   if(!view)return
-  cancelAnimationFrame(frame)
+  cancel(frame)
   const w=view.clientWidth,h=view.clientHeight
   if(!w||!h)return
   const ratio=w/h
   if(!camera||Math.abs(aspect-ratio)>.002){
-   for(const {scene,sun,material} of scenes.values()){
-    scene.traverse(o=>o.geometry?.dispose())
-    material.dispose()
-    sun.shadow.dispose()
-   }
+   scenes.forEach(dispose)
    scenes.clear()
    aspect=ratio
    const half=50*ratio
@@ -60,13 +69,24 @@ const districts3D=(()=>{
    camera.rotation.x=-angle
   }
   fit(w,h)
-  const town=view.classList.contains('street')
-  if(!scenes.has(town))scenes.set(town,build(100*aspect,town))
-  active=scenes.get(town)
+  // Bound GPU resources when travelling between many locations.
+  const key=JSON.stringify(context)
+  active=scenes.get(key)
+  if(active)scenes.delete(key)
+  else if(scenes.size>=6){
+   const oldest=scenes.keys().next().value
+   dispose(scenes.get(oldest))
+   scenes.delete(oldest)
+  }
+  active??=build(100*aspect,context)
+  scenes.set(key,active)
   previous=0
   draw(performance.now())
+  view.classList.toggle('live',!renderer.getContext().isContextLost())
  }
- function show(el){
+ function show(el,location){
+  stop()
+  context=location
   if(!el||!window.THREE)return
   if(!renderer){
    const canvas=document.createElement('canvas')
@@ -77,18 +97,19 @@ const districts3D=(()=>{
    renderer.shadowMap.enabled=true
    renderer.shadowMap.type=THREE.PCFSoftShadowMap
    canvas.setAttribute('aria-hidden','true')
-   canvas.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(frame);pending=null;view?.classList.remove('live')})
-   canvas.addEventListener('webglcontextrestored',()=>{refresh();view?.classList.add('live')})
+   canvas.addEventListener('webglcontextlost',()=>{cancel(frame);pending=null;view?.classList.remove('live')})
+   canvas.addEventListener('webglcontextrestored',refresh)
    window.addEventListener('resize',refresh)
    document.addEventListener('visibilitychange',refresh)
    motion.addEventListener('change',refresh)
   }
   view=el
   el.prepend(renderer.domElement)
-  refresh()
-  if(!renderer.getContext().isContextLost())el.classList.add('live')
+  // Coalesce synchronous career updates before constructing scenery.
+  frame=repaint(refresh)
  }
- function build(width,town){
+ function build(width,location){
+  const town=location.place==='village'
   const T=THREE,scene=new T.Scene(),animations=[]
   const {sin,cos,PI}=Math,half=width/2
   const sun=new T.DirectionalLight(0xffefcb,2.15)
@@ -248,9 +269,10 @@ const districts3D=(()=>{
    box(g,cream,x-.14*k,y+2*k,z+.08*k,.08*k,2*k,.06*k)
    tube(g,steel,x,y+3.21*k,z,.24*k,.45*k,0,4)
   }
-  function person(parent,c,action,phase=0){
+  function person(parent,c,action,phase=0,identity){
+   let weapon,bowArm
    const knight=action==='sword'||action==='ride',walking=action==='walk'
-   const skin=choose([0xffb676,0xde824d,0x995130])
+   const skin=complexions[identity?.skin]||choose([0xffb676,0xde824d,0x995130])
    const torso=batch(parent,0,0,0,(o,t)=>{
     o.position.y=.06*sin(t*3+phase)+(walking?.14*Math.abs(sin(6*t)):0)
     if(action==='sword')o.rotation.x=.08+.18*sin(t*3.3+phase)
@@ -270,6 +292,7 @@ const districts3D=(()=>{
     ball(torso,knight?steel:c,side*.78,2.07,0,.38)
     if(action!=='sword'||side===1){
      const arm=batch(torso,.8*side,2,0,walking?(o,t)=>o.rotation.x=-side*sin(t*6)*.6:action==='bow'&&side===1?(o,t)=>o.rotation.x=-.6-.5*sin(3*t):null)
+     if(side===1)bowArm=arm
      arm.rotation.x=action==='bow'?-1.44:knight?-1.02:-.26
      ball(arm,knight?iron:c,0,-.39,0,.27,.62,.28)
      ball(arm,knight?steel:skin,0,-.98,0,.29)
@@ -287,10 +310,18 @@ const districts3D=(()=>{
      shield(torso,1,1.72,1.12,c)
      const hand=batch(torso,-.82,2,0,(o,t)=>o.rotation.x=.42+.98*sin(3.3*t+phase))
      ball(hand,steel,0,.12,.61,.31)
+     weapon=hand
      sword(hand,0,-.38,.62,1.14)
     }
    }else{
-    ball(torso,timber,0,3.34,-.29,1.13,1.02,.94)
+    ball(torso,locks[identity?.hair]||timber,0,3.34,-.29,1.13,1.02,.94)
+    if(identity&&action==='portrait'){
+     for(let j=-2;j<=2;j++)ball(torso,locks[identity.hair],j*.39,3.85-.1*Math.abs(j),.62,.39,.45,.36)
+     for(const side of [-1,1])ball(torso,locks[identity.hair],side*.94,3.28,.29,.27,.5,.42)
+     ball(torso,skin,0,2.77,.99,.11)
+     beam(torso,timber,-.17,2.53,.88,.17,2.53,.88,.04)
+     return {torso}
+    }
     tube(torso,c,0,3.74,0,1.31,.25,1.21)
     tube(torso,c,0,4.08,0,1.04,.77,.54)
     ball(torso,gold,-.74,4.36,0,.19,.65,.19,0,0,.53)
@@ -304,8 +335,9 @@ const districts3D=(()=>{
      beam(bow,dark,0,0,-1.14,0,0,.95,.046)
     }
    }
+   return {torso,weapon,bowArm}
   }
-  function horse(parent,c,coat,run=false){
+  function horse(parent,c,coat,run=false,lance=true){
    const mane=0x482331
    const body=batch(parent,0,0,0,run?(o,t)=>{o.position.y=.27*Math.abs(sin(t*8));o.rotation.x=.065*sin(t*8)}:null)
    ball(body,coat,0,2.25,0,1.12,1.14,2.34)
@@ -336,6 +368,7 @@ const districts3D=(()=>{
     const rider=batch(body,0,2.58,0)
     rider.scale.setScalar(.86)
     person(rider,c,'ride')
+    if(!lance)return rider
     beam(body,gold,.75,3.98,.64,.75,4.1,9.5,.105)
     for(let j=0;j<7;j++)beam(body,c,.75,4+.014*j,1.6+j,.75,4+.014*j,2.1+j,.117)
     ball(body,gold,.75,4,.98,.46,.46,.19)
@@ -695,12 +728,26 @@ const districts3D=(()=>{
     }
    }
   }
-  landscape()
-  if(town)village()
-  else arena()
+  let move
+  if(town||location.place==='lists'){
+   landscape()
+   if(town)village()
+   else arena()
+  }else{
+   const kit={T,angle,width,half,depth,ground,scene,sun,root,batch,model,animations,rand,choose,
+    box,tube,disc,beam,ball,leaf,flag,tree,bush,tower,cottage,market,rail,barrel,shield,person,sword,horse,target,
+    red,blue,navy,gold,cream,timber,wood,dark,stone,iron,steel,green,teal,violet,orange,hues,foliage}
+   if(location.place==='match')move=matchScene(kit,location)
+   else careerScene(kit,location)
+  }
   seal(root)
   for(const geometry of shapes.values())geometry.dispose()
-  return {scene,sun,animations,material}
+  return {scene,sun,animations,material,move}
  }
- return {show,stop}
+ function action(next){
+  if(context.place!=='match'||!view||renderer.getContext().isContextLost())return false
+  state=next
+  return true
+ }
+ return {show,stop,action}
 })()

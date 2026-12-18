@@ -34,7 +34,9 @@ You have 44 seasons of 12 weeks. The calendar shows home venues and fixture dead
 
 Swipe left or right between Tournament District, Village, Rivals, Social Life, My leagues, Fame & fortune, Scrapbook and The Medieval Times. The pages wrap around. Use the arrow keys or the labelled navigation buttons on desktop. Open **Map** to jump to a page, read letters, check the calendar, handle family reminders or return to the title menu. In the village you can rest, buy energy ales or enter Dirty Alley.
 
-Tournament District and Village fill the screen. The animated 3D scenes pause when the page is hidden. The reduced motion setting keeps them still. Browsers without WebGL show a still render for the current screen shape and keep the same controls.
+Full-screen 3D scenes run from character creation through the Hall of Fame. In training and tournaments, select a sport by tapping the athlete, equipment or label. Tap a villager in Social Life to arrange an outing or select a sport in Rivals to open the rankings. Scroll through longer lists of fixtures and skills. During events the camera keeps the action in view in portrait and landscape.
+
+The game pauses scenery animation when the page is hidden. Reduced motion keeps career scenery still while preserving the movement needed to play all five sports and their trials. Browsers without WebGL use illustrated backdrops and the original canvas events with the same controls, scoring and save data.
 
 Tap a label or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
 
@@ -115,11 +117,11 @@ Select **Town trial** before **Practice** or **Compete**. Practice is free. Tria
 - **Split the log** — Lock the axe over the gold notch and chop when the power marker crosses green.
 - **Mounted slalom** — Switch lanes to pass between the gold flags and avoid hay bales.
 
-The browser tests cover touch and mouse input, trial controls, league scoring and a simulated campaign through retirement.
+The browser tests load each 3D event in Chromium and check that the scenery fills the screen and controls remain reachable after rotating the viewport. Touch and mouse career runs also exercise the fallback with WebGL disabled. The campaign tests cover trial controls, league scoring and progression through retirement.
 
 ## Rivals and The Medieval Times
 
-Each career has 50 active rivals. Open **Rivals** for each sport’s standings or select a competitor to see their specialty and your head-to-head record. Your tournament best ranks against the rivals’ current ratings. Rankings are local to this career. Rivals train and compete each week. They retire at 40, leaving their records behind and their colours to new entrants.
+Each career has 50 active rivals. Open **Rivals** for each sport’s standings. Select **Head to head** to revisit past opponents, including retired competitors. Select a competitor to see their specialty and your record against them. Your tournament best ranks against the rivals’ current ratings. Rankings are local to this career. Rivals train and compete each week. They retire at 40, leaving their records behind and their colours to new entrants.
 
 Open **Times** on the grounds to read the latest issue. A star marks a new edition. The paper keeps the last 12 issues. Optional letters arrive after the first week and every two to four weeks thereafter. A decision costs no time and applies once. Letters expire after two weeks. Practice leaves the world unchanged.
 
