@@ -1,14 +1,21 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
- const b=await chromium.launch({executablePath:'/usr/bin/chromium'})
+ const desktop=process.argv.includes('--desktop')
+ const action=desktop?'click':'tap'
+ const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'})
  try{
- const p=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+ const p=await b.newPage(desktop?{viewport:{width:1280,height:800}}:{isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
  p.setDefaultTimeout(3000)
  const errors=[]
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
- await p.goto('http://127.0.0.1:3000')
+ p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
+ p.on('requestfailed',r=>errors.push(r.failure().errorText+' '+r.url()))
+ const response=await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
+ assert.equal(response.status(),200)
  await p.evaluate(()=>document.fonts.ready)
- const tap=async t=>p.getByRole('button',{name:t}).first().tap()
+ assert.ok(await p.evaluate(()=>document.fonts.check('24px Jersey')))
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ const tap=async t=>p.getByRole('button',{name:t}).first()[action]()
  await tap('Start Career')
  await p.fill('#name','Elin')
  await tap('Tunic blue')
@@ -31,6 +38,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  async function throwWeapon(axe,j){
   const box=await p.locator('#arena').boundingBox()
   const scale=box.width/320,dir=axe?1:-1
+  if(desktop){
+   const x=box.x+box.width/2,y=box.y+box.height/2
+   await p.mouse.move(x-dir*50*scale,y+dir*19*scale)
+   await p.mouse.down()
+   await p.mouse.move(x+dir*50*scale,y-dir*(18+j*2)*scale)
+   await p.mouse.up()
+   await run(1300)
+   return
+  }
   for(const [k,type] of ['touchStart','touchMove','touchEnd'].entries()){
    const x=box.x+box.width/2+dir*(k?50:-50)*scale
    const y=box.y+box.height/2-dir*(k?18+j*2:-19)*scale
@@ -72,7 +88,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     }
     await run(550);await tap('Sprint');await run(2250)
    }
-   await p.getByRole('button',{name:j===count-1?'Results':'Next round'}).tap({timeout:6000})
+   await p.getByRole('button',{name:j===count-1?'Results':'Next round'})[action]({timeout:6000})
   }
   const record=(await current()).stats[index]
   console.log(name,record.history[0])
