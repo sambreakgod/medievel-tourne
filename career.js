@@ -102,7 +102,6 @@ function upgrade(i,done){
 }
 function visit(place,msg=''){
  const back=text=>visit(place,text)
- const cost=[60,130,250][s.home]
  function services(){
   if(place===0)return '<p>Each session costs 15 energy and one week.</p>'+sports.map((name,i)=>btn(name+' · '+s.stats[i].skill+'/5',()=>train(i,back))).join('')
   if(place===1||place===3){
@@ -110,14 +109,13 @@ function visit(place,msg=''){
    return '<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
     const level=s.stats[i].item
     return btn(gear[i]+' '+level+'/3 · '+(level===3?'Max':25*(level+1)+'g'),()=>upgrade(i,back))
-   }).join('')+(place===3?btn('Riding lesson · 15 energy',()=>train(4,back)):'')
+   }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson · 15 energy',()=>train(4,back)):'')
   }
-  if(place===2)return `<p>Friends ${s.friends} · ${s.deal?'Turnip Guild pays 6g per week':'Make 2 friends to earn a sponsor.'}</p>`+
+  if(place===2)return `<p>Friends ${s.friends} · ${s.estate.contract?sponsors[s.estate.contract.id].name+' pays '+payment()+'g per week':'Make 2 friends to earn a sponsor.'}</p>`+
    btn('Visit tavern · 5g · 1 week',()=>{if(s.gold<5)return back('Short on gold!');s.gold-=5;s.friends++;s.joy=cap(s.joy+35);if(!advance())back('You made a friend over turnip stew.')})+
-   (!s.deal&&s.friends>=2?btn('Sign with Turnip Guild',()=>{s.deal=true;save();back()}):'')
-  return '<p>Better homes restore more health during rest and boost weekly joy.</p>'+
-   btn('Rest · 1 week',rest)+
-   (cost?btn('Buy '+homes[s.home+1]+' · '+cost+'g',()=>{if(s.gold<cost)return back('Save a little more gold.');s.gold-=cost;s.home++;save();back()}):'')+
+   (!s.estate.contract&&s.friends>=2&&!(s.estate.banned[0]>s.week)?btn('Sign with Turnip Guild<br><small>10g + 6g/week · 1 win in 12 weeks</small>',()=>{sign(0);back()}):'')+
+   btn('Compare sponsors',contracts)
+  return property(back)+btn('Rest · 1 week',rest)+
    btn('Work the fields · +15g · 1 week',()=>{if(s.energy<15)return back('Rest first.');s.energy-=15;s.gold+=15;if(!advance())back()})+
    btn('Retire at age '+age(),()=>page(()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
  }

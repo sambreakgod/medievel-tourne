@@ -3,7 +3,7 @@ const sports=['Archery','Jousting','Sword fighting','Axe throwing','Horse racing
 const gear=['Bow','Lance','Blade','Axe','Saddle']
 const tiers=['Unlicensed','County','Royal',"King’s"]
 const rivals=['Pip the Damp','Lady Turnip','Sir Loin','Edith the Swift']
-const homes=['Cottage','Farmhouse','Manor','Castle']
+const homes=['Cottage','Farmhouse','Townhouse','Manor','Keep','Castle']
 let s=JSON.parse(localStorage.tourney||'null'), audio, muted=localStorage.quiet==='yes',frame
 function beep(hz=440){
  if(muted||!window.AudioContext)return
@@ -30,7 +30,7 @@ function title(){
  page(()=>`<div class="home"><div class="the">THE</div><h1>Grand<span>Tourney</span></h1><nav>${btn(s?'▶  Continue':'▶  Start Career',s?()=>hub():createHero,'red')}${btn('Hall of Fame',hall)}</nav></div>`,true)
 }
 function start(hero,talent){
- s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,deal:false,
+ s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
  stats:sports.map(()=>({skill:0,item:0,rank:0,won:false}))}
  s.stats[talent].skill=1
  hub('Win an Open to qualify for week 12. Tap the event banner to see the calendar.')
@@ -39,7 +39,8 @@ const age=()=>16+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).leng
 const cap=x=>Math.min(100,Math.max(0,x))
 function save(){localStorage.tourney=JSON.stringify(s)}
 function advance(match){
- s.week++;s.joy=cap(s.joy-2+s.home);if(s.deal)s.gold+=6
+ s.week++;s.joy=cap(s.joy-2+s.home+(s.estate.staff?3:0))
+ settleWeek(match)
  if(age()>=40){retire();return true}
  weeklyWorld(match)
  save();return false
@@ -51,16 +52,18 @@ function header(){
 function hub(msg=''){
  s.hero??=defaultHero()
  initWorld()
+ initEstate()
  save()
- page(()=>header()+`<div class="row player">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${crowns()===5?'Grand Champion':crowns()?'Royal Champion':'Tourney Grounds'}</small></span>
+ page(()=>header()+`<div class="row player">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title)}</div><hr>
+ ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
  ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'event')}
  ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red event'):''}
  ${msg?'<div class="note">'+msg+'</div>':''}<div class="stack">${sports.map((name,i)=>btn(`<span class="row">${name}<small>${(!eligible(s.stats[i])?'Out':(qualified(s.stats[i])?'✓ ':'')+(s.stats[i].won?'♛ Won':tiers[s.stats[i].rank]))}</small></span>`,()=>sport(i))).join('')}
- <div class="grid">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}</div></div>`)
+ <div class="grid">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}</div>${btn('Fame & fortune',()=>estate())}</div>`)
 }
 function rest(){
- s.energy=100;s.health=cap(s.health+30+10*s.home);s.joy=cap(s.joy+15)
+ s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)
  if(!advance())hub('A week off. The fleas missed you.')
 }
 function hall(){
@@ -69,7 +72,7 @@ function hall(){
 }
 function retire(){
  const list=JSON.parse(localStorage.hall||'[]')
- list.unshift(`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`)
+ list.unshift(`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`)
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
 const bonus=a=>a.skill*3+a.item*4+(s.joy>=70?3:0)
@@ -81,6 +84,7 @@ function sport(i,msg=''){
  <div class="row player">${portrait(rival)}<span>${rival.name}<br><small>Age ${rival.age} · ${traits[rival.trait][0]} · Record ${rival.duels[i].join('–')}</small></span></div>
  <p>${eventName()} · Beat ${rival.ratings[i]} for ${payout(a)}g and ${reward}.</p>
  <p>${!eligible(a)?'Missed qualification. Win an Open next season.':finalWeek()?'One final this season. Only King’s tier awards a crown.':qualified(a)?'Qualified for week 12.':'Win to qualify for week 12.'}</p>
+ ${i===1||i===4?'<p class="player">Mount · '+escapeText(mount(i)?.name||'Loan horse')+'</p>':''}
  <p>Skill ${a.skill}/5 · ${gear[i]} ${a.item}/3 · Bonus +${bonus(a)}</p>
  <small>+3 per skill, +4 per gear level, +3 for 70+ joy. Each event costs 5 health, plus 5 on a loss.</small>
  ${msg?'<div class="note">'+msg+'</div>':''}<hr><div class="stack">
@@ -98,6 +102,8 @@ function finish(i,points,rounds=[]){
  a.best=Math.max(a.best||0,score)
  a.history=[entry,...(a.history||[])].slice(0,5)
  let prize=win?payout(a):5
+ const fame=win?(finalWeek()?12:5):0
+ s.estate.fame+=fame
  s.gold+=prize;s.energy-=25;s.health-=win?5:10;s.joy=cap(s.joy+(win?10:-8))
  let msg=win?'':'Even the goose saw that.'
  if(win&&!finalWeek()){
@@ -107,6 +113,6 @@ function finish(i,points,rounds=[]){
  if(win&&a.rank<3)msg+=' '+tiers[++a.rank]+' licence earned!'
  else if(win&&finalWeek()){a.won=true;msg+=crowns()===5?' Grand Champion!':' Royal crown won!'}
  beep(win?880:150)
- if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g')
+ if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame')
 }
 title()
