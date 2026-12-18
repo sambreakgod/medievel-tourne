@@ -1,13 +1,13 @@
 // Side games use the career purse. A stake is paid before the first move,
 // so reloading a live bout cannot undo a loss or collect winnings twice.
 function dirtyAlley(){
- page(()=>header()+`<div class="stack activities">
+ page('alley',()=>header(false)+`<div class="activities">
  <div class="row"><h2>Dirty Alley</h2>${btn('Back',village)}</div>
- <div class="alley-sign">The Crooked Crown<small>No heralds. No league points.</small></div>
- ${btn(die(5)+'<span>Dice gambling<small>High, low or lucky seven</small></span>',()=>diceTable(),'side-game midnight')}
- ${btn(rooster(false)+'<span>Cockfighting<small>First to three · 5g stake</small></span>',roosterPit,'side-game midnight')}
- ${btn(emblem(2)+'<span>1v1 fights<small>Three rivals · Up to 40g profit</small></span>',fightClub,'side-game midnight')}
- <small>Only in-game gold changes hands. Leaving a bout forfeits your stake.</small>
+ <div>The Crooked Crown · No heralds. No league points.</div>
+ <div>In-game gold only. Leaving a bout forfeits your stake.</div>
+ ${btn('<span>Dice gambling<small>High, low or lucky seven</small></span>',()=>diceTable(),'discipline')}
+ ${btn('<span>Cockfighting<small>First to three · 5g stake</small></span>',roosterPit,'discipline')}
+ ${btn('<span>1v1 fights<small>Three rivals · Up to 40g profit</small></span>',fightClub,'discipline')}
  ${btn('Return to district',()=>hub())}</div>`)
 }
 function die(value){
@@ -24,12 +24,12 @@ function diceTable(stake=2,last=null){
   beep(profit>0?840:140)
   diceTable(stake,{x,y,total,profit})
  }
- page(()=>header()+`<div class="stack activities">
+ page({place:"dice",roll:[last?.x??3,last?.y??4]},()=>header()+`<div class="stack activities">
  <div class="row"><h2>Dice gambling</h2>${btn('Back',dirtyAlley)}</div>
  <div class="dice-mat"><div>${die(last?.x??3)}${die(last?.y??4)}</div>
  ${last?'Rolled '+last.total+' · '+(last.profit>0?'+':'')+last.profit+'g':'Two dice · Place your bet'}</div>
  <div>Pick a stake, then roll. A miss costs your stake. Seven only wins on the middle bet.</div>
- <div class="stakes">${[2,5,10].map(n=>btn(n+'g',()=>diceTable(n,last),n===stake?'midnight':'',s.gold<n)).join('')}</div>
+ <div class="stakes">${[2,5,10].map(n=>btn(n+'g',()=>diceTable(n,last),n===stake?'chosen':'',s.gold<n)).join('')}</div>
  ${s.gold<stake?'<div class="note">Short on gold. '+(s.gold<2?'Earn gold at home by working the fields.':'Pick a smaller stake.')+'</div>':''}
  ${['Low · 2–6','Seven · 7','High · 8–12'].map((name,j)=>btn(name+' · Win +'+stake*(j===1?5:1)+'g',()=>cast(j-1),'red',s.gold<stake)).join('')}
  <small>Net winnings shown · No week spent</small></div>`)
@@ -68,11 +68,11 @@ function roosterPit(){
    beep(hit?710:170)
    const finished=wins===3||losses===3
    if(wins===3){s.gold+=2*stake;save()}
-   page(()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
+   page('pit',()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
    <div class="note">${finished?(wins===3?'Sir Clucks rules the roost! +5g':'Eggbert takes the perch. −5g'):hit?'Point to Sir Clucks!':j===-1?'Too slow! Eggbert scores.':'Wrong move! Eggbert scores.'}</div>
    ${finished?btn('Play again',roosterPit,'red')+btn('Back to alley',dirtyAlley):btn('Next clash',exchange,'red')}</div>`)
   }
-  page(()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
+  page('pit',()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
   <div class="clash">Use ${moves[cue]}!</div><meter aria-label="Time remaining" max="1" value="1"></meter>
   <div class="stakes">${moves.map((name,j)=>btn(name,()=>move(j),'midnight')).join('')}</div></div>`)
   const meter=main.querySelector('meter[aria-label="Time remaining"]')
@@ -84,7 +84,7 @@ function roosterPit(){
   }
   frame=requestAnimationFrame(tick)
  }
- page(()=>header()+`<div class="stack activities">
+ page('pit',()=>header()+`<div class="stack activities">
  <div class="row"><h2>Cockfighting</h2>${btn('Back',dirtyAlley)}</div>${arena()}
  <div>Coach Sir Clucks. Tap the move called out before the bar empties. Each clash gets faster. First to three wins.</div>
  <div class="note">Stake 5g · Winner takes 10g · No week spent</div>
@@ -102,7 +102,7 @@ function fightClub(){
   save()
   play(2,false,false,null,{brawl:rival})
  }
- page(()=>header()+`<div class="stack activities">
+ page('brawl',()=>header()+`<div class="stack activities">
  <div class="row"><h2>1v1 fights</h2>${btn('Back',dirtyAlley)}</div>
  <div>One sword bout. Win to recover your stake and take the prize. Lose or leave and your stake is gone.</div>
  <div class="note">15 energy · 5 health · No week spent</div>
@@ -111,7 +111,7 @@ function fightClub(){
 }
 function brawlResult(rival,win){
  if(win){s.gold+=rival.stake+rival.profit;save()}
- page(()=>header()+`<div class="stack activities">
+ page('brawl',()=>header()+`<div class="stack activities">
  ${sportHeading(2,win?'Victory!':'Defeat',rival.name+' · '+(win?'+'+rival.profit:'−'+rival.stake)+'g')}
  <div>15 energy and 5 health spent. The league clerk saw nothing.</div>
  ${btn('Choose rival',fightClub,'red')}${btn('Back to alley',dirtyAlley)}${btn('Return to district',()=>hub())}</div>`)

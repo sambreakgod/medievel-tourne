@@ -21,27 +21,43 @@ icon();sound.onclick=()=>{muted=!muted;localStorage.quiet=muted?'yes':'no';icon(
 let actions=[]
 function btn(label,fn,cls='',disabled=false){return `<button ${disabled?'disabled ':''}class="${cls}" data-i="${actions.push(fn)-1}">${label}</button>`}
 main.onclick=e=>{let b=e.target.closest('button');if(b&&!b.disabled){beep();actions[b.dataset.i]()}}
-function page(render,home=false){
- districts3D.stop()
+// As a long list moves over the sky, keep its text readable without a panel.
+window.addEventListener('scroll',()=>{
+ document.body.classList.toggle('reading',scrollY>16)
+},{passive:true})
+function page(location,render){
  cancelAnimationFrame(frame); actions=[]
+ const context=typeof location==='string'?{place:location}:location
+ const {place}=context,home=place==='title'
+ if(place==='estate')context.home=s.home
  document.body.classList.toggle('landing',home)
+ document.body.dataset.place=place
  main.innerHTML=home?render():'<section class="panel">'+render()+'</section>'
- const panel=main.querySelector('.panel')
+ const panel=main.querySelector('.panel'),map=panel?.querySelector('.location-map')
  if(panel){
-  if(panel.querySelector('#arena'))panel.classList.add('playing')
-  const map=panel.querySelector('.location-map')
-  if(map){
-   panel.classList.add('wide')
-   districts3D.show(map)
-  }
+  panel.classList.add(map?'wide':place==='match'?'playing':'open')
+  if(!map&&panel.querySelector('.district-nav'))panel.classList.add('district')
  }
+ const spots=panel?.querySelectorAll('.activities .discipline')
+ if(spots?.length){
+  panel.classList.add('field')
+  context.choices=[]
+  spots.forEach((button,index)=>{
+   const i=Number(button.querySelector('.scene')?.dataset.sport??index)
+   context.choices.push(i)
+   const [x,y]=placeSpots(place,false)[i],[u,v]=placeSpots(place,true)[i]
+   button.style.cssText='--x:'+x+'%;--y:'+y+'%;--u:'+u+'%;--v:'+v+'%'
+  })
+ }
+ document.body.classList.remove('reading')
  scrollTo(0,0)
+ districts3D.show(map||document.getElementById('world'),context)
 }
 function title(){
- page(()=>`<div class="home">
- <h1><img fetchpriority="high" src="art/title.webp" alt="The Grand Tourney"><i></i><i></i><i></i></h1>
+ page('title',()=>`<div class="home">
+ <h1><img fetchpriority="high" src="art/title.webp" alt="The Grand Tourney"></h1>
  <nav>${btn(glyph('play')+(s?'Continue':'Start Career'),s?()=>hub():createHero,'red')}
- ${btn(glyph('cup')+'Hall of Fame',hall)}</nav></div>`,true)
+ ${btn(glyph('cup')+'Hall of Fame',hall)}</nav></div>`)
 }
 function start(hero,talent){
  s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
@@ -65,10 +81,10 @@ function advance(match){
  save();return false
 }
 function header(showReminder=true){
- return `<div class="hud"><div class="row purse"><span>Age ${age()} · Week ${week()}</span>
- <span>${glyph('crown')}${crowns()}/5 &nbsp; ${glyph('coin')}${s.gold}g</span></div>
- <div class="row vitals">${['energy','health','joy'].map((a,i)=>`<div>${glyph(['bolt','heart','star'][i])}${['Energy','Health','Joy'][i]} ${s[a]}<meter aria-label="${a}" max="100" value="${s[a]}"></meter></div>`).join('')}</div></div>
- ${showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):''}`
+ const stats=`<div class="sky-stats">
+ <span>Age ${age()} · Week ${week()}</span><span>${glyph('crown')}${crowns()}/5</span><span>${glyph('coin')}${s.gold}g</span>
+ <div>${['energy','health','joy'].map((a,i)=>`<span aria-label="${a} ${s[a]}">${glyph(['bolt','heart','star'][i])}${s[a]}</span>`).join('')}</div></div>`
+ return stats+(showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):'')
 }
 // Only the top-level career pages participate. Arena swipes belong to the sport.
 const districts=[
@@ -93,14 +109,11 @@ function districtHeader(index){
  }
  const alert=s.world.pending||anniversaryDue()||partner()?.upset
  const dots=districts.map((_,j)=>'<i class="'+(index===j?'here':'')+'"></i>').join('')
- const stats=index>1?header(false):`<div class="sky-stats">
- <span>Age ${age()} · Week ${week()}</span><span>${glyph('crown')}${crowns()}/5</span><span>${glyph('coin')}${s.gold}g</span>
- <div>${['energy','health','joy'].map((a,i)=>`<span aria-label="${a} ${s[a]}">${glyph(['bolt','heart','star'][i])}${s[a]}</span>`).join('')}</div></div>`
- return stats+`<nav class="district-nav" data-district="${index}" aria-label="Career pages">
+ return header(false)+`<nav class="district-nav" data-district="${index}" aria-label="Career pages">
  ${adjacent(-1)}${btn('Map'+(alert?' !':'')+'<span aria-hidden="true">'+dots+'</span>',()=>districtMap(index),alert?'red':'midnight')}${adjacent(1)}</nav>`
 }
 function districtMap(index){
- page(()=>header()+`<div class="stack activities">
+ page('atlas',()=>header()+`<div class="stack activities">
  <div class="row"><h2>District map</h2>${btn('Back',districts[index][1])}</div>
  <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title,'midnight')}</div>
@@ -146,7 +159,7 @@ function hub(msg=''){
  initSocial()
  initCircuit()
  save()
- page(()=>districtHeader(0)+groundsEvents(msg))
+ page('lists',()=>districtHeader(0)+groundsEvents(msg))
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)
@@ -154,7 +167,7 @@ function rest(){
 }
 function hall(){
  const list=JSON.parse(localStorage.hall||'[]')
- page(()=>`<div class="feature">${tile(5)}<h2>Hall of Fame</h2></div>`+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
+ page('honours',()=>`<div class="feature">${tile(5)}<h2>Hall of Fame</h2></div>`+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
  `<p class="player">${escapeText(t.summary)}</p>${btn('View scrapbook',()=>scrapbook(t.book,hall))}<hr>`).join('')||'<p>Win the King’s Tournament in all five sports to become Grand Champion. Retired careers appear here.</p>')+btn('Back',title))
 }
 function retire(){
@@ -179,7 +192,7 @@ function sport(i,msg='',trial=false){
  }
  const l=a.league,n=l.games.length
  const seal=freshSeals(a).includes(venue())?'Already earned here this season':a.road.seals.includes(venue())?'Renew this seal for the finals':'New town seal available'
- page(()=>header()+`${sportHeading(i,sports[i],tiers[a.rank] + (a.won?' ♛':'')+' · '+nextGoal(a))}
+ page('sport'+i,()=>header()+`${sportHeading(i,sports[i],tiers[a.rank] + (a.won?' ♛':'')+' · '+nextGoal(a))}
  <div class="preparation"><div class="stack">
  ${final||!eligible(a)?'':'<div class="grid">'+btn('Open',()=>sport(i),'mode '+(!trial?'red':''))+btn('Town trial',()=>sport(i,'',true),'mode '+(trial?'red':''))+'</div>'}
  ${eligible(a)?`<div class="matchbill">

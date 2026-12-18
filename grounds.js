@@ -37,15 +37,16 @@ function groundsEvents(msg){
  </div>
  </div>`
 }
-function groundsSection(title,content){
- page(()=>header()+'<div class="stack activities"><div class="row"><h2>'+title+'</h2>'+btn('Back',()=>hub())+'</div>'+content()+'</div>')
+function groundsSection(title,content,back=()=>hub()){
+ const place=title==='Weekly Tournaments'?'weekly':title==='Monthly Tournaments'?'monthly':'practice'
+ page(place,()=>header(false)+'<div class="stack activities"><div class="row"><h2>'+title+'</h2>'+btn('Back',back)+'</div>'+content()+'</div>')
 }
 function chooseSport(detail,open){
  return sports.map((name,i)=>btn(scene(i)+'<span>'+name+'<small>'+detail(s.stats[i],i)+'</small></span>',()=>open(i),'discipline')).join('')
 }
 function weeklyGames(){
  groundsSection('Weekly Tournaments',()=>`
- ${finalWeek()?'<div class="note">Leagues resume next week. Visit the monthly tournament to compete now.</div>'+btn('Monthly Tournaments',tournaments,'red'):
+ ${finalWeek()?'<div class="note">Leagues resume next week. '+btn('Monthly Tournaments',tournaments,'red')+'</div>':
  '<div>'+eventName()+' · One fixture per week. Pick an Open for points or a trial for points and a town seal.</div>'}
  ${chooseSport(leagueLabel,i=>sport(i))}
  ${btn('Season calendar',calendar)}
@@ -57,7 +58,7 @@ function tournaments(){
  <div class="cup-ribbon">${glyph('cup')}<span>${finals?'Season Championship':cupName()}<small>Week ${cupWeek()} · ${cupWeek()===week()?'Open now':'Opens in '+(cupWeek()-week())+' '+(week()+1===cupWeek()?'week':'weeks')}</small></span></div>
  ${finals?'<div>Choose one qualified sport for the season championship. Your final takes the place of the Winter Cup.</div>':
  '<div>Play one sport and its trial for gold, fame and a cup. Cups award no league points or seals.</div>'}
- ${due.length?'<div class="note">Entering uses this week. You will forfeit fixtures due now in '+due.join(', ')+'.</div>':''}
+ ${due.length?'<div class="note">Entry forfeits due fixtures in '+due.join(', ')+'.</div>':''}
  ${finals?sports.map((name,i)=>qualified(s.stats[i])?btn(scene(i)+'<span>'+name+'<small>'+eventRules(i).name+'</small></span>',()=>sport(i),'discipline'):'').join(''):
  chooseSport((a,i)=>cupRules(i).prize+'g · '+trialNames[i],i=>cupEntry(i))}
  ${btn('Season calendar',calendar,'midnight')}`)
@@ -70,7 +71,7 @@ function cupEntry(i,msg=''){
   if(s.energy<energy||s.health<loss)return cupEntry(i,'You need '+energy+' energy and '+loss+' health to enter.')
   play(i,false,false,null,{monthly:true})
  }
- page(()=>header()+sportHeading(i,name,sports[i]+' · Week '+cupWeek())+`
+ page('sport'+i,()=>header()+sportHeading(i,name,sports[i]+' · Week '+cupWeek())+`
  <div class="stack drills">
  <div class="matchbill">
  <h3>${sports[i]} + ${trialNames[i]}</h3>
@@ -122,7 +123,7 @@ function aleShop(back,msg=''){
   save()
   aleShop(back,msg)
  }
- page(()=>header()+`<div class="stack activities">
+ page('ale',()=>header()+`<div class="stack activities">
  <div class="row"><h2>Energy ales</h2>${btn('Back',back)}</div>
  <div>Alcohol-free festival ales. Drink from your pack without spending a week.</div>
  <div class="note" role="status">${msg||(s.energy===100?'Energy full. Stock up for later.':'Energy caps at 100.')}</div>

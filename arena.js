@@ -3,7 +3,7 @@ function results(i,entry,msg,opponent){
  const a=s.stats[i]
  const outcome=entry.win?'Victory!':entry.draw?'Draw':'Defeat'
  const l=a.league
- page(()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
+ page('report'+i,()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
  <div class="result-scene">${scene(i)}${emblem(entry.win?6:entry.draw?8:9)}<h2>${outcome}</h2></div>
  <h3>${sports[i]} · ${entry.name}</h3>
  <div class="scoreline player">
@@ -41,7 +41,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
- page(()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
+ page({place:'match',hero:s.hero,sport:i,trial,brawl:!!brawl,breed:mount(i)?.type},()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
  <p>${brawl?'Attack an opening. Block or dodge each strike, then counter. One bout.':trial?trialTips[i]:drill&&i===2?'Attack openings, defend strikes, then counter. Win both bouts with health to spare.':tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
  <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>onPractice('')):''}</div>`)
@@ -158,7 +158,12 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    return {x:origin+p.dx*k*t+wind*t*t/2,y:114-p.dy*k*t+125*t*t,
     angle:axe?t*(heavy?7:10)*(tech===1?.7:1):Math.atan2(250*t-p.dy*k,p.dx*k+wind*t)}
   }
+  let shotPose
   function weapon(x,y,angle){
+   if(shotPose){
+    districts3D.action({...shotPose,shot:{x,y,angle}})
+    return
+   }
    c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle)
    if(axe){
     rect(-10,-2,17,4,ink);rect(-10,-1,16,2,brown)
@@ -173,32 +178,38 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    c.restore()
   }
   return (t,dt)=>{
-   field(t)
    const cy=Math.round(targetY(t))
-   shadow(tx,161,31)
-   for(const d of [-1,1]){
-    line(tx,cy,tx+d*17,161,ink,7)
-    line(tx,cy,tx+d*17,161,brown,4)
-    line(tx-1,cy,tx+d*17-1,160,'#e29854')
+   const live=art.live()
+   if(!live)field(t)
+   if(!live){
+    shadow(tx,161,31)
+    for(const d of [-1,1]){
+     line(tx,cy,tx+d*17,161,ink,7)
+     line(tx,cy,tx+d*17,161,brown,4)
+     line(tx-1,cy,tx+d*17-1,160,'#e29854')
+    }
+    art.targetFace(tx,cy,33)
    }
-   art.targetFace(tx,cy,33)
    label((tx-origin)/10+' m',tx,26)
    label(axe?(heavy?'Heavy · slow spin':'Light · fast spin'):'Wind '+(wind>0?'→ ':'← ')+Math.round(Math.abs(wind)),68,26)
    const p=drag||shot
    const pullBack=drag?drag.dx/142:0
+   shotPose=live?{t,x:tx,y:cy,pull:pullBack}:null
    const recoil=shot?Math.max(0,1-flight*4):0
-   c.save();c.translate(39,151);c.scale(1.21,1.21)
-   knight(0,0,1,coat,-10-3*pullBack,t,false,-pullBack*.11+recoil*.17)
-   c.restore()
-   if(!axe){
-    const pull=drag?drag.dx*.15:0
-    for(const d of [-1,1]){
-     line(61,115,59,115+d*13,ink,5)
-     line(59,115+d*13,54,115+d*21,ink,4)
-     line(61,115,59,115+d*13,brown,3)
-     line(59,115+d*13,54,115+d*21,gold,2)
-     line(54,115+d*21,53-pull,115,ink,1.5)
-     line(54,115+d*21,53-pull,115,white,.6)
+   if(!live){
+    c.save();c.translate(39,151);c.scale(1.21,1.21)
+    knight(0,0,1,coat,-10-3*pullBack,t,false,-pullBack*.11+recoil*.17)
+    c.restore()
+    if(!axe){
+     const pull=drag?drag.dx*.15:0
+     for(const d of [-1,1]){
+      line(61,115,59,115+d*13,ink,5)
+      line(59,115+d*13,54,115+d*21,ink,4)
+      line(61,115,59,115+d*13,brown,3)
+      line(59,115+d*13,54,115+d*21,gold,2)
+      line(54,115+d*21,53-pull,115,ink,1.5)
+      line(54,115+d*21,53-pull,115,white,.6)
+     }
     }
    }
    if(!p){
@@ -260,28 +271,31 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
     beep(125)
    }
    const after=impact===null?0:t-impact
-   field(t)
    const x=36+83*travel,r=320-x
+   const live=art.live({t:u,x,shield,aim,after,points})
+   if(!live)field(t)
    label('Shield · '+names[zone],160,26)
    meter(60,38,100*travel,travel>.82?green:gold,200)
-   horse(r,143,-1,blue,u,points>68)
-   if(points>68)knight(r+after*90,122-115*after+210*after*after,-1,blue)
-   crest(r-16,shield,blue)
-   for(let j=0;j<320;j+=40){
-    rect(j,131,5,14,ink);rect(j+1,131,3,12,brown)
-    rect(j,132,40,6,ink);rect(j,133,40,4,j%80?red:white)
-    rect(j,133,40,1,gold)
-   }
-   horse(x,157,1,coat,u,false,breeds[mount(i)?.type]?.color)
-   const mid=(117+aim)/2
-   line(x+10,121,x+40,mid,ink,6)
-   line(x+10,121,x+40,mid,white,4)
-   for(let n=0;n<4;n++)line(x+13+n*7,121+(mid-121)*(n*7+3)/30,x+16+n*7,121+(mid-121)*(n*7+6)/30,red,4)
-   if(impact===null||points<40){
-    line(x+39,mid,x+61,aim,ink,4);line(x+39,mid,x+61,aim,gold,2)
-   }else{
-    line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
-    for(let n=0;n<12;n++)rect(x+61+after*65*Math.cos(n*7),aim+after*60*Math.sin(n*7)+after*after*68,3,2,n%2?white:gold)
+   if(!live){
+    horse(r,143,-1,blue,u,points>68)
+    if(points>68)knight(r+after*90,122-115*after+210*after*after,-1,blue)
+    crest(r-16,shield,blue)
+    for(let j=0;j<320;j+=40){
+     rect(j,131,5,14,ink);rect(j+1,131,3,12,brown)
+     rect(j,132,40,6,ink);rect(j,133,40,4,j%80?red:white)
+     rect(j,133,40,1,gold)
+    }
+    horse(x,157,1,coat,u,false,breeds[mount(i)?.type]?.color)
+    const mid=(117+aim)/2
+    line(x+10,121,x+40,mid,ink,6)
+    line(x+10,121,x+40,mid,white,4)
+    for(let n=0;n<4;n++)line(x+13+n*7,121+(mid-121)*(n*7+3)/30,x+16+n*7,121+(mid-121)*(n*7+6)/30,red,4)
+    if(impact===null||points<40){
+     line(x+39,mid,x+61,aim,ink,4);line(x+39,mid,x+61,aim,gold,2)
+    }else{
+     line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
+     for(let n=0;n<12;n++)rect(x+61+after*65*Math.cos(n*7),aim+after*60*Math.sin(n*7)+after*after*68,3,2,n%2?white:gold)
+    }
    }
    art.sparks(x+61,aim,after*2.7)
    status(strike!==null?'Lance set!':travel>.82?'Strike now!':'Choose '+names[zone]+' · Strike in the green')
@@ -318,19 +332,24 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
     else if(phase==='Guard')state('Strike',strikeTime)
     else state('Guard',style===2?1:.48)
    }
-   field(t);meter(20,13,hp,green);meter(220,13,enemy,red);meter(20,25,energy,gold)
+   const attack=t<swing,threat=phase==='Strike'
+   const x=attack&&flash==='Dodge'?84:attack?141:121,r=threat?184:202
+   const live=art.live({t,x,r,swing:attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37,
+    strike:threat?1.32:.32,lean:attack?(flash==='Dodge'?-.24:.22):0,block:attack&&flash==='Block'})
+   if(!live)field(t)
+   meter(20,13,hp,green);meter(220,13,enemy,red);meter(20,25,energy,gold)
    if(phase==='Strike')meter(120,64,100*(until-t)/strikeTime,red)
    label(styles[style],258,41)
-   const attack=t<swing,threat=phase==='Strike'
    label(phase,160,53,white,threat?'#af1024':ink)
-   const x=attack&&flash==='Dodge'?84:attack?141:121,r=threat?184:202
-   c.save();c.translate(x,151);c.scale(1.18,1.18)
-   knight(0,0,1,coat,0,t,false,attack?(flash==='Dodge'?-.24:.12):0)
-   c.restore()
-   knight(r,146,-1,blue,0,t,false,threat?.12:0)
-   sword(x+13,127,1,attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37+Math.sin(t*4)*.05,false)
-   sword(r-13,127,-1,threat?1.32:.32+Math.sin(t*4+1)*.05,threat)
-   if(attack&&flash==='Block')crest(x+14,123,coat)
+   if(!live){
+    c.save();c.translate(x,151);c.scale(1.18,1.18)
+    knight(0,0,1,coat,0,t,false,attack?(flash==='Dodge'?-.24:.12):0)
+    c.restore()
+    knight(r,146,-1,blue,0,t,false,threat?.12:0)
+    sword(x+13,127,1,attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37+Math.sin(t*4)*.05,false)
+    sword(r-13,127,-1,threat?1.32:.32+Math.sin(t*4+1)*.05,threat)
+    if(attack&&flash==='Block')crest(x+14,123,coat)
+   }
    if(attack&&['Counter','Attack','Block'].includes(flash))art.sparks(x+42,115,1-(swing-t)*4)
    status(phase+' · '+(attack?flash+' · ':'')+'Health '+Math.max(0,hp)+' · Stamina '+Math.floor(energy))
    if(enemy<=0||hp<=0){
@@ -364,27 +383,31 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
      checked++
     }
    }
-   field(t,dist)
    const finishX=78+length-dist
-   for(let j=0;j<14;j++)rect(finishX,115+j*4,7,4,j%2?ink:white)
    const pace=drill?115+9*difficulty:123+a.rank*2
    const rivalsAt=[u*pace,u*(pace-7)]
-   rivalsAt.forEach((d,j)=>{
+   const riders=rivalsAt.map((d,j)=>{
     const gap=Math.min(...fences.map(f=>Math.abs(f-d)))
-    horse(78+d-dist+(j===0?30:-30)*Math.max(0,1-d/length),124+j*14-Math.max(0,34-gap*.62),1,j?green:blue,u,false,j?'#61343a':'#d88945',Math.max(0,34-gap*.62))
+    return {x:78+d-dist+(j===0?30:-30)*Math.max(0,1-d/length),jump:Math.max(0,34-gap*.62)}
    })
-   for(const f of fences){
-    const x=78+f-dist
-    shadow(x,164,11)
-    rect(x-4,145,8,20,ink);rect(x-3,146,6,17,brown);rect(x-2,146,2,17,'#eda751')
-    rect(x-9,141,18,9,ink);rect(x-8,142,16,6,white)
-    for(let j=-8;j<7;j+=8)poly(red,[x+j,148,x+j+3,142,x+j+7,142,x+j+4,148],null)
+   const live=art.live({t:u,dist,riders,finishX,fences,height})
+   if(!live){
+    field(t,dist)
+    for(let j=0;j<14;j++)rect(finishX,115+j*4,7,4,j%2?ink:white)
+    riders.forEach(({x,jump},j)=>horse(x,124+j*14-jump,1,j?green:blue,u,false,j?'#61343a':'#d88945',jump))
+    for(const f of fences){
+     const x=78+f-dist
+     shadow(x,164,11)
+     rect(x-4,145,8,20,ink);rect(x-3,146,6,17,brown);rect(x-2,146,2,17,'#eda751')
+     rect(x-9,141,18,9,ink);rect(x-8,142,16,6,white)
+     for(let j=-8;j<7;j+=8)poly(red,[x+j,148,x+j+3,142,x+j+7,142,x+j+4,148],null)
+    }
+    for(let n=0;n<6;n++){
+     const x=(n*68+1360-dist*1.35)%408-8
+     rect(x,173,6,10,ink);rect(x+1,174,3,7,brown)
+    }
+    horse(78,163-height,1,coat,u,false,breeds[mount(i)?.type]?.color,height)
    }
-   for(let n=0;n<6;n++){
-    const x=(n*68+1360-dist*1.35)%408-8
-    rect(x,173,6,10,ink);rect(x+1,174,3,7,brown)
-   }
-   horse(78,163-height,1,coat,u,false,breeds[mount(i)?.type]?.color,height)
    // Track the player even when a rival wears the same colour.
    poly(gold,[68,81-height,84,81-height,76,89-height])
    meter(13,17,stamina,gold);label(Math.round(dist/length*100)+'% · '+cleared+'/'+fences.length+' clear',232,24)

@@ -10,7 +10,7 @@ function emblem(n){
  return `<span class="emblem" aria-hidden="true" style="${atlasCell(n)}"></span>`
 }
 function scene(i){
- return `<span class="scene scene-${i}" aria-hidden="true"></span>`
+ return `<span class="scene" data-sport="${i}" aria-hidden="true"></span>`
 }
 function sportHeading(i,title,subtitle){
  return `<div class="feature illustrated">${scene(i)}<div><h2>${title}</h2><h3>${subtitle}</h3></div></div>`
@@ -45,11 +45,4 @@ expand.onclick=async()=>{
   if(document.fullscreenElement)await document.exitFullscreen()
   else await document.documentElement.requestFullscreen()
  }catch{expand.hidden=true}
-}
-// Repeating ambient motes use CSS timing, independent of the arena clock.
-const motes=document.querySelector('#motes')
-for(let j=0;j<28;j++){
- const spark=document.createElement('i')
- spark.style.cssText=`left:${j*37%100}%;bottom:${j*17%58}%;animation-delay:-${j*1.37}s;animation-duration:${6+j%6}s`
- motes.append(spark)
 }

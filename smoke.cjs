@@ -2,7 +2,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 ;(async()=>{
  const desktop=process.argv.includes('--desktop')
  const action=desktop?'click':'tap'
- const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'})
+ // Exercise the fallback throughout both career runs. scenes.cjs covers the
+ // animated renderer separately, without the gameplay clock overrides.
+ const b=await chromium.launch({args:process.argv.includes('--fallback')?['--disable-webgl']:[],executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'})
  try{
  const p=await b.newPage(desktop?{viewport:{width:1280,height:800},reducedMotion:'reduce'}:{isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
  p.setDefaultTimeout(8000)
@@ -12,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  p.on('requestfailed',r=>errors.push(r.failure().errorText+' '+r.url()))
  const response=await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
  assert.equal(response.status(),200)
- await p.evaluate(()=>document.fonts.ready)
+ await p.evaluate(()=>Promise.all([document.fonts.ready,document.fonts.load('24px Jersey')]))
  // Validate both orientations and every atlas used by the Pages build.
  await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight','lists','lists-portrait','lists-wide','village','village-portrait','village-wide'].map(name=>{
   const image=new Image()
@@ -20,6 +22,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   return image.decode()
  })))
  assert.ok(await p.evaluate(()=>document.fonts.check('24px Jersey')))
+ assert.ok(await p.evaluate(()=>document.fonts.check('700 24px Fredoka')))
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  const tap=async t=>p.getByRole('button',{name:t}).first()[action]()
  await tap('Start Career')
@@ -36,6 +39,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal((await current()).hero.coat,1)
  async function checkMap(count){
   const scene=p.locator('.location-map')
+  await p.locator('.wide').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)))
   assert.ok(await scene.evaluate(el=>{
    const b=el.getBoundingClientRect()
    return b.x===0&&b.y===0&&b.width===innerWidth&&b.height===innerHeight
@@ -71,19 +75,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const touch=await p.context().newCDPSession(p)
  async function throwWeapon(axe,j){
   const box=await p.locator('#arena').boundingBox()
-  const scale=box.width/320,dir=axe?1:-1
+  const scale=box.width/320,vertical=box.height/180,dir=axe?1:-1
   if(desktop){
    const x=box.x+box.width/2,y=box.y+box.height/2
-   await p.mouse.move(x-dir*50*scale,y+dir*19*scale)
+   await p.mouse.move(x-dir*50*scale,y+dir*19*vertical)
    await p.mouse.down()
-   await p.mouse.move(x+dir*50*scale,y-dir*(18+j*2)*scale)
+   await p.mouse.move(x+dir*50*scale,y-dir*(18+j*2)*vertical)
    await p.mouse.up()
    await run(1300)
    return
   }
   for(const [k,type] of ['touchStart','touchMove','touchEnd'].entries()){
    const x=box.x+box.width/2+dir*(k?50:-50)*scale
-   const y=box.y+box.height/2-dir*(k?18+j*2:-19)*scale
+   const y=box.y+box.height/2-dir*(k?18+j*2:-19)*vertical
    await touch.send('Input.dispatchTouchEvent',{type,touchPoints:k===2?[]:[{x,y}]})
   }
   await run(1300)
@@ -255,7 +259,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await tap('Begin drill')
  for(let j=0;j<5;j++){
   const canvas=p.locator('#arena'),box=await canvas.boundingBox()
-  await canvas[action]({position:{x:(116+80*(j%3))*(box.width-6)/320,y:66*(box.height-6)/180}})
+  await canvas[action]({position:{x:(116+80*(j%3))*box.width/320,y:66*box.height/180}})
   await run(550)
  }
  await p.evaluate(()=>{Math.random=window.randomBeforeDrill})

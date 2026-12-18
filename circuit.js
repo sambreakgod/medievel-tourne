@@ -126,7 +126,7 @@ function licenceCard(i,trial=false){
   save()
   licenceCard(i,trial)
  }
- page(()=>header()+`${sportHeading(i,sports[i],a.careerWins+' career wins')}
+ page('sport'+i,()=>header()+`${sportHeading(i,sports[i],a.careerWins+' career wins')}
  <div class="row"><h3>Road to the crown</h3>${btn('Back',()=>sport(i,'',trial))}</div>
  <p>Finish in the top two. Win town trials in different places. A trial also counts as a win. Your wins and seals last until promotion.</p>
  ${sealRow(a)}

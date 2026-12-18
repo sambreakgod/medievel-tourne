@@ -50,7 +50,7 @@ function trainingSport(i,n=Math.min(levelCount,cleared(s.stats[i])+1),msg='',bac
   if(!replay&&s.energy<15)return show(n,'You need 15 energy. Rest or use an energy ale.')
   play(i,false,drill.trial,null,{drill:{...drill,back}})
  }
- page(()=>header()+`<div class="academy">
+ page('sport'+i,()=>header()+`<div class="academy">
  ${sportHeading(i,sports[i],done+'/20 cleared · '+totalStars(a)+'/60 stars')}
  <div class="stack lesson">
  <div class="row"><h3>Level ${n} · ${drill.name}</h3>${btn('Back',back)}</div>
@@ -80,7 +80,7 @@ function horseLesson(id,j){
  // Horse attributes keep their five ranks, with progressively harder tests.
  const i=j===3?1:4,n=next*4-(j===0||j===3?1:0)
  const drill=course(i,n)
- page(()=>header()+sportHeading(i,escapeText(h.name),name+' · '+next+'/5')+`
+ page('stable',()=>header()+sportHeading(i,escapeText(h.name),name+' · '+next+'/5')+`
  <div class="stack drills"><h3>${drill.name}</h3>${drill.task}
  ${goals(n)}<div>One star improves ${name.toLowerCase()} by one.</div>
  ${btn('Train · 10 energy · 1 week',()=>{
@@ -111,7 +111,7 @@ function gradeDrill(drill,score){
   !passed?targets(n)[0]-score+' more points needed.':
   n===levelCount?'All 20 levels cleared!':'Level '+(n+1)+' unlocked · '+assists[i].toLowerCase()
  beep(passed?880:170)
- page(()=>header()+`<div class="result report">
+ page('report'+i,()=>header()+`<div class="result report">
  <div class="result-scene">${scene(i)}${stars(earned)}<h2>${score} pts</h2></div>
  <h3>${horse?abilities[attribute]:'Level '+n} · ${drill.name}</h3>
  ${goals(n,score)}

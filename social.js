@@ -41,7 +41,7 @@ function recordMatch(i,entry){
 }
 function scrapbook(book=s.social.book,back=()=>hub(),offset=0){
  const recent=book.slice().reverse()
- page(()=>(s&&s.social?.book===book?districtHeader(6):'')+`<article class="paper journal"><div class="edition">✦ &nbsp; ${book.length} ${book.length===1?'memory':'memories'} &nbsp; ✦</div>
+ page('memories',()=>(s&&s.social?.book===book?districtHeader(6):'')+`<article class="paper journal"><div class="edition">✦ &nbsp; ${book.length} ${book.length===1?'memory':'memories'} &nbsp; ✦</div>
  <h2>Scrapbook</h2>
  ${recent.slice(offset,offset+6).map(m=>`<section class="player"><small>${dateLine(m.week)}</small><h3>${escapeText(m.title)}</h3><p>${escapeText(m.story)}</p></section>`).join('')}</article>
  <div class="row">${offset+6<book.length?btn('Older',()=>scrapbook(book,back,offset+6)):''}
@@ -89,7 +89,7 @@ function anniversary(){
   remember(null,'Wedding anniversary',price?'A feast with '+p.name+' after the tournament.':'A quiet day with '+p.name+' by the bridge.')
   if(price||!advance())hub('An anniversary to remember.')
  }
- page(()=>header(false)+`<h2>Your anniversary</h2><p>${p.name} wants a day together. This week’s ${eventName()} is on the same day.</p>
+ page('garden',()=>header(false)+`<h2>Your anniversary</h2><p>${p.name} wants a day together. This week’s ${eventName()} is on the same day.</p>
  <p>Spending the week elsewhere costs 20 trust, 15 affection and 10 joy.</p>
  <div class="stack">${btn('Celebrate together · 1 week',()=>celebrate(0),'red')}
  ${s.gold>=100?btn('Book a feast · 100g · keep this week',()=>celebrate(100)):'<small>A feast costs 100g and saves the week.</small>'}
@@ -97,14 +97,16 @@ function anniversary(){
 }
 function social(){
  const f=s.social
- const row=p=>btn(`<span class="row">${portrait(p)}<span>${p.name}<br><small>${p===partner()?f.wedding===null?'Dating':'Spouse':p.role}</small></span><small>${p.upset?'Upset':p.family?'♥ '+p.affection:p.friendship+' / 100'}</small></span>`,()=>contact(f.people.indexOf(p)),'contact')
- page(()=>districtHeader(3)+`<div class="row"><h2>Social Life</h2>${btn('Back',()=>hub())}</div>
- ${f.message?'<p class="note">'+f.message+'</p>':''}
- <h3>Family · ${householdCost()}g/week</h3>
- <div class="stack">${f.people.filter(p=>p.family||p===partner()).map(row).join('')}</div>
- ${f.children.map(child=>`<p class="note player">${escapeText(child.name)} · Age ${Math.floor((s.week-child.born)/12)} · Joy ${child.joy}</p>`).join('')}
- <hr><h3>Village friends</h3><div class="stack">${f.people.filter(p=>!p.family&&p!==partner()).map(row).join('')}
- ${btn('Scrapbook',()=>scrapbook(f.book,social))}</div>`)
+ const family=f.children.map(child=>escapeText(child.name)+' · Age '+Math.floor((s.week-child.born)/12)+' · Joy '+child.joy)
+ page('friends',()=>districtHeader(3)+`<div class="activities">
+ <div class="crossroads">${btn('Back',()=>hub())}<h2>Social Life</h2>${btn('Scrapbook',()=>scrapbook(f.book,social))}</div>
+ <div class="updates" tabindex="0"><p>Family · ${householdCost()}g/week ${family.length?' · '+family.join(' · '):''}</p>
+ ${f.message?'<p class="note">'+f.message+'</p>':''}</div>
+ ${f.people.map((p,i)=>{
+  const role=p===partner()?f.wedding===null?'Dating':'Spouse':p.role
+  const bond=p.upset?'Upset':p.family?'♥ '+p.affection:p.friendship+' / 100'
+  return btn('<span>'+p.name+'<small>'+role+' · '+bond+'</small></span>',()=>contact(i),'discipline contact')
+ }).join('')}</div>`)
 }
 function contact(i,msg=''){
  const f=s.social,p=f.people[i],dating=p===partner(),married=dating&&f.wedding!==null
@@ -150,7 +152,7 @@ function contact(i,msg=''){
   if(!married)return btn('Go on a date · 8g · 1 week',()=>spend(8,0,()=>{
    bond(p,10,20,20);s.joy=cap(s.joy+15);return 'You shared a picnic and a very small umbrella.'
   }))+(p.trust>=70&&p.affection>=70?btn('Plan wedding',()=>ceremony(i),'red'):'<small>Marriage needs 70 trust and 70 affection.</small>')+
-   btn('End courtship',()=>page(()=>`<h2>Part ways with ${p.name}?</h2><div class="stack">${btn('Part ways',()=>{f.partner=null;bond(p,-15,-20,-30);save();again('You parted as friends.')})}${btn('Stay together',()=>again())}</div>`))
+   btn('End courtship',()=>page('garden',()=>`<h2>Part ways with ${p.name}?</h2><div class="stack">${btn('Part ways',()=>{f.partner=null;bond(p,-15,-20,-30);save();again('You parted as friends.')})}${btn('Stay together',()=>again())}</div>`))
   const last=f.children.at(-1)?.born??f.wedding
   return btn('Family day · 1 week',()=>spend(0,0,()=>{
    bond(p,10,10,10);s.joy=cap(s.joy+20)
@@ -158,7 +160,7 @@ function contact(i,msg=''){
    return 'A family picnic. Even the ants were invited.'
   }))+(f.children.length>=3?'':s.week-last>=4?btn('Grow your family',()=>adopt(i),'red'):'<small>Adoption opens four weeks after marriage or the last adoption.</small>')
  }
- page(()=>header()+`<div class="row">${portrait(p)}<span>${p.name} · Age ${age()+p.offset}<br><small>${p.trait} ${p.role.toLowerCase()}</small></span>${btn('Back',social)}</div><hr>
+ page({place:"garden",hero:p},()=>header()+`<div class="row">${portrait(p)}<span>${p.name} · Age ${age()+p.offset}<br><small>${p.trait} ${p.role.toLowerCase()}</small></span>${btn('Back',social)}</div><hr>
  <p>“${p.quote}”</p><small>Enjoys ${p.interest}</small>
  <div class="bonds">${['Friendship','Trust','Affection'].map(k=>`<label>${k} ${p[k.toLowerCase()]}<meter max="100" value="${p[k.toLowerCase()]}"></meter></label>`).join('')}</div>
  ${msg?'<div class="note">'+msg+'</div>':''}
@@ -184,13 +186,13 @@ function ceremony(i,msg=''){
   remember(null,'Wedding bells',story)
   if(!advance())contact(i,story)
  }
- page(()=>header()+`<article class="paper"><div class="edition">✦ &nbsp; Wedding invitation &nbsp; ✦</div><h2 class="player">${escapeText(s.hero.name)} &amp; ${p.name}</h2>
+ page('wedding',()=>header()+`<article class="paper"><div class="edition">✦ &nbsp; Wedding invitation &nbsp; ✦</div><h2 class="player">${escapeText(s.hero.name)} &amp; ${p.name}</h2>
  <p>One week · Household upkeep increases by 2g per week. Your anniversary falls in week ${week()} each season.</p>
  ${msg}</article><div class="stack">${btn('Oak grove ceremony · 25g',()=>marry(25),'red')}${btn('Great hall · 80g · +8 fame',()=>marry(80))}${btn('Back',()=>contact(i))}</div>`)
 }
 function adopt(i){
  const f=s.social
- page(()=>header()+`<h2>Welcome a child</h2><p>Adoption takes one week and adds 2g in weekly expenses. A family day raises everyone’s joy.</p>
+ page('family',()=>header()+`<h2>Welcome a child</h2><p>Adoption takes one week and adds 2g in weekly expenses. A family day raises everyone’s joy.</p>
  <div class="stack"><label>Child’s name<input id="childName" maxlength="18" placeholder="Pip"></label>
  ${btn('Adopt · 1 week',()=>{
   const name=document.querySelector('#childName').value.trim()||'Pip'
