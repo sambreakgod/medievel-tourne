@@ -1,0 +1,19 @@
+const fs = require('node:fs')
+const path = require('node:path')
+const { Script } = require('node:vm')
+
+// Serve dist locally to exercise the project URL. Pages publishes the inner directory.
+const out = path.join(__dirname, 'dist', 'medievel-tourne')
+const assets = [
+  'index.html', 'landscape.js', 'career.js', 'arena.js', 'game.js',
+  'jersey-10-latin-400-normal.woff2', 'Jersey10-LICENSE.txt'
+]
+fs.rmSync(out, { recursive: true, force: true })
+fs.mkdirSync(out, { recursive: true })
+for (const name of assets) {
+  const data = fs.readFileSync(path.join(__dirname, name))
+  if (!data.length) throw new Error('Empty file: ' + name)
+  if (name.endsWith('.js')) new Script(data.toString(), { filename: name })
+  fs.writeFileSync(path.join(out, name), data)
+}
+console.log('Built', out)

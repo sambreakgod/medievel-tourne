@@ -1,6 +1,24 @@
 # The Grand Tourney
 
-From the repository root run `python3 -m http.server 3000 --bind 0.0.0.0`. Open the root page in a browser. There is no build or package installation. The cloud machine includes Chromium and Playwright for `node smoke.cjs` while the server runs.
+[Play The Grand Tourney](https://sambreakgod.github.io/medievel-tourne/) in a modern desktop or mobile browser. Use a mouse or touchscreen. Progress stays in that browser on that site.
+
+## GitHub Pages
+
+Set **Settings → Pages → Source** to **GitHub Actions**. The GitHub Pages workflow checks pull requests to `main`. Each push to `main`, including a merged PR, publishes the tested export. To redeploy manually, run **Actions → GitHub Pages → Run workflow** on `main`.
+
+The site is static. For development, run `python3 -m http.server 3000 --bind 127.0.0.1` from the repository root and open the root page. No dependency installation is needed to play.
+
+To reproduce the Pages checks with Node 24, Python 3 and Chromium, run the following commands.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+In another terminal, run `GAME_URL=http://127.0.0.1:4173/medievel-tourne/ npm test`. Set `CHROME_BIN` if Chromium or Chrome is installed outside `/usr/bin/chromium`. The build copies the browser files and font licence to `dist/medievel-tourne/`. GitHub Pages supplies the project prefix, so the workflow uploads that folder’s contents.
+
+## Career
 
 Tap Start Career and choose a sport. Beat a rival over three rounds to unlock the next licence. Train and upgrade equipment for a score bonus. Rest when tired, visit the village for friends and a sponsor, and win all five royal crowns before retiring at 40. Twelve weeks make a season. Your browser stores one active career and a local Hall of Fame per origin.
 
