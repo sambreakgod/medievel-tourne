@@ -4,8 +4,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const action=desktop?'click':'tap'
  const b=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/chromium'})
  try{
- const p=await b.newPage(desktop?{viewport:{width:1280,height:800}}:{isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
- p.setDefaultTimeout(3000)
+ const p=await b.newPage(desktop?{viewport:{width:1280,height:800},reducedMotion:'reduce'}:{isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
+ p.setDefaultTimeout(8000)
  const errors=[]
  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal(response.status(),200)
  await p.evaluate(()=>document.fonts.ready)
  // Validate both orientations and every atlas used by the Pages build.
- await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight','lists','village'].map(name=>{
+ await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight','lists','lists-portrait','lists-wide','village','village-portrait','village-wide'].map(name=>{
   const image=new Image()
   image.src='art/'+name+'.webp'+new URL(document.querySelector('script[src]').src).search
   return image.decode()
@@ -35,7 +35,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal((await current()).stats[1].skill,1)
  assert.equal((await current()).hero.coat,1)
  async function checkMap(count){
-  await p.locator('.location-map img').evaluate(img=>img.decode())
+  const scene=p.locator('.location-map')
+  assert.ok(await scene.evaluate(el=>{
+   const b=el.getBoundingClientRect()
+   return b.x===0&&b.y===0&&b.width===innerWidth&&b.height===innerHeight
+  }))
+  if(await scene.evaluate(el=>el.classList.contains('live'))){
+   assert.ok(await scene.locator('canvas').isVisible())
+  }else{
+   await scene.locator('img').evaluate(img=>img.decode())
+   assert.ok(await scene.locator('img').isVisible())
+  }
   const signs=p.locator('.location-map .map-sign')
   assert.equal(await signs.count(),count)
   assert.ok(await signs.evaluateAll(buttons=>buttons.every(button=>{

@@ -60,10 +60,13 @@ function calendar(){
 
 function village(){
  page(()=>districtHeader(1)+`<div class="places">
- ${locationTitle(towns[s.hero.town]+' Village','crown')}
+ ${locationTitle(towns[s.hero.town]+' Village')}
  <div class="location-map street">
- <img draggable="false" src="art/village.webp" alt="A cobbled village street with a tavern and a glowing forge either side of a stone archway.">
- <span aria-hidden="true" class="chimney"></span><span aria-hidden="true" class="forge"></span>
+ <picture>
+ <source media="(max-aspect-ratio: 7/10)" srcset="art/village-portrait.webp">
+ <source media="(min-aspect-ratio: 4/3)" srcset="art/village-wide.webp">
+ <img loading="lazy" draggable="false" src="art/village.webp" alt="A village square with a well, a market and a stone arch between the tavern and the forge.">
+ </picture>
  ${mapSign(homes[s.home],()=>visit(4),'home-pin')}
  ${mapSign('Training grounds',()=>visit(0),'yard-pin')}
  ${mapSign('Tavern',()=>visit(2),'inn-pin')}
@@ -72,9 +75,8 @@ function village(){
  ${mapSign('Stables',()=>visit(3),'stable-pin')}
  ${mapSign('Meet villagers',social,'market-pin')}
  </div>
- ${localHero()}
  <div class="village-care">${btn('Rest · 1 week',rest,'midnight')}${aleButton(village)}</div>
- ${btn('Return to district',()=>hub(),'red village-back')}</div>`)
+ </div>`)
 }
 function upgrade(i,done){
  const a=s.stats[i],price=25*(a.item+1)

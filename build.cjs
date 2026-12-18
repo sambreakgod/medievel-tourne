@@ -6,9 +6,9 @@ const { Script } = require('node:vm')
 // Serve dist locally to exercise the project URL. Pages publishes the inner directory.
 const out = path.join(__dirname, 'dist', 'medievel-tourne')
 const assets = [
-  'index.html', 'theme.css', 'landscape.js', 'career.js', 'world.js',
+  'index.html', 'theme.css', 'three-160.js', 'districts.js', 'Three-LICENSE.txt', 'fredoka.woff2', 'Fredoka-LICENSE.txt', 'landscape.js', 'career.js', 'world.js',
   'scenery.js', 'leagues.js', 'circuit.js', 'depth.js', 'trials.js', 'arena.js', 'economy.js', 'social.js', 'grounds.js', 'training.js', 'alley.js', 'game.js',
-  ...['festival', 'country', 'title', 'tiles', 'realm', 'portrait', 'faces', 'emblems', 'banners', 'helms', 'twilight', 'lists', 'village'].map(name => 'art/' + name + '.webp'),
+  ...['festival', 'country', 'title', 'tiles', 'realm', 'portrait', 'faces', 'emblems', 'banners', 'helms', 'twilight', 'lists', 'lists-portrait', 'lists-wide', 'village', 'village-portrait', 'village-wide'].map(name => 'art/' + name + '.webp'),
   'art/crest.svg', 'jersey-10-latin-400-normal.woff2', 'Jersey10-LICENSE.txt'
 ]
 fs.rmSync(out, { recursive: true, force: true })
@@ -26,7 +26,7 @@ const version = hash.digest('hex').slice(0, 12)
 for (const file of files) {
   const { name } = file
   let data = file.data
-  if (/\.(js|css|html)$/.test(name)) {
+  if (name !== "three-160.js" && /\.(js|css|html)$/.test(name)) {
     data = data.toString().replace(/(?<=["'(])(?:art\/[\w-]+\.(?:webp|svg)|[\w-]+\.(?:js|css|woff2))(?=["')])/g, url => {
       if (!assets.includes(url)) throw new Error('Missing asset: ' + url)
       return url + '?v=' + version

@@ -22,7 +22,7 @@ In another terminal, run `GAME_URL=http://127.0.0.1:4173/medievel-tourne/ npm te
 
 Tap Start Career and choose a sport. Open **My leagues** to see your five divisions. Each starts at Unlicensed. Train and upgrade equipment for a score bonus. Rest when tired, visit the village for friends and a sponsor, and win all five royal crowns before retiring at 60. Twelve weeks make a season. Your browser stores one active career and a local Hall of Fame per origin.
 
-The prototype has no payment or ad integrations. Jersey 10 is bundled under the SIL Open Font License in Jersey10-LICENSE.txt.
+The prototype has no payment or ad integrations. Jersey 10 and Fredoka are bundled under the SIL Open Font License. The game includes Three.js 0.160.1 under the MIT License. See Jersey10-LICENSE.txt, Fredoka-LICENSE.txt and Three-LICENSE.txt.
 
 ## Seasons and village life
 
@@ -34,7 +34,9 @@ You have 44 seasons of 12 weeks. The calendar shows home venues and fixture dead
 
 Swipe left or right between Tournament District, Village, Rivals, Social Life, My leagues, Fame & fortune, Scrapbook and The Medieval Times. The pages wrap around. Use the arrow keys or the labelled navigation buttons on desktop. Open **Map** to jump to a page, read letters, check the calendar, handle family reminders or return to the title menu. In the village you can rest, buy energy ales or enter Dirty Alley.
 
-Tap a sign or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
+Tournament District and Village fill the screen. The animated 3D scenes pause when the page is hidden. The reduced motion setting keeps them still. Browsers without WebGL show a still render for the current screen shape and keep the same controls.
+
+Tap a label or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
 
 - **Training** opens a 20-level course for each sport. Free practice covers both events in each sport.
 - **Weekly Tournaments** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
