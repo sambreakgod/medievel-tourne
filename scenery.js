@@ -52,6 +52,12 @@ function scenery(c,i){
    const b=bg.getContext('2d')
    b.imageSmoothingQuality='high'
    b.drawImage(image,0,race?625:0,image.width,stands?image.height:race?629:623,0,0,bg.width,bg.height)
+   const light=b.createLinearGradient(0,0,0,bg.height)
+   light.addColorStop(0,'#ed91451a')
+   light.addColorStop(.54,'#fff5aa11')
+   light.addColorStop(.80,'#88415a08')
+   light.addColorStop(1,'#3116426e')
+   b.fillStyle=light;b.fillRect(0,0,bg.width,bg.height)
    painted=true
   }
   if(painted)c.drawImage(bg,-Math.round(scroll*.22)/2,0,bg.width/2,180)
@@ -63,10 +69,11 @@ function scenery(c,i){
    rect(x,y,stands?2.5:1.5,1.5,stands?[gold,red,white][n%3]:'#fff6a5bb')
   }
  }
- function knight(x,y,dir,color,pose=0,t=0,riding=false){
+ function knight(x,y,dir,color,pose=0,t=0,riding=false,lean=0){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
   const wave=still?0:Math.sin(7*t)*2
   if(!riding)shadow(0,0,17)
+  c.rotate(lean)
   // Cloak, vambraces and greaves.
   poly(color,[-6,-29,-16,-23,-22,-19+wave,-19,-18,-25,-11+wave,-17,-10,-14,-7+wave,-5,-10,0,-23])
   poly('#340e426e',[-6,-27,-14,-17,-20,-13+wave,-13,-14,-15,-9,-4,-10],null)
@@ -109,7 +116,9 @@ function scenery(c,i){
  function horse(x,y,dir,color,t,hide=false,fur=brown,lift=0){
   c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
   const step=t*16,bob=t?Math.round(Math.sin(step)*1.5):0
-  shadow(0,lift,31)
+  const size=.77+Math.max(0,y+lift-120)*.006
+  c.scale(size,size)
+  shadow(0,lift/size,31)
   if(t&&!still&&lift<4)for(let j=0;j<6;j++){
    const f=(t*3+j/6)%1
    oval(-12-28*f,-1-f*(4+j),4*f+1,2*f+1,'#ffebaf88')

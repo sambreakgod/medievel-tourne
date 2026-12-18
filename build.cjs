@@ -6,7 +6,7 @@ const { Script } = require('node:vm')
 const out = path.join(__dirname, 'dist', 'medievel-tourne')
 const assets = [
   'index.html', 'theme.css', 'landscape.js', 'career.js', 'world.js',
-  'scenery.js', 'arena.js', 'economy.js', 'social.js', 'game.js',
+  'scenery.js', 'leagues.js', 'circuit.js', 'depth.js', 'trials.js', 'arena.js', 'economy.js', 'social.js', 'game.js',
   ...['festival', 'country', 'title', 'tiles', 'realm', 'portrait'].map(name => 'art/' + name + '.webp'),
   'jersey-10-latin-400-normal.woff2', 'Jersey10-LICENSE.txt'
 ]

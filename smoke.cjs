@@ -100,7 +100,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   }
   const record=(await current()).stats[index]
   console.log(name,record.history[0])
-  assert.equal(record.rank,1)
+  assert.equal(record.rank,0)
+  assert.equal(record.league.rows[0].pts,3)
+  assert.equal(record.road.wins,1)
   assert.equal(record.best,record.history[0].score)
   const world=(await current()).world
   const rival=world.roster.find(r=>r.name===record.history[0].rival)
@@ -123,20 +125,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   delete s.social
   delete s.world
   delete s.hero
-  s.week=10
+  s.week=11
+  for(const a of s.stats){delete a.league;delete a.road}
   s.stats[0].rank=3
+  s.stats[0].season=0
   save()
  })
  await p.reload();await tap('Continue')
  assert.equal((await current()).stats[0].rank,3)
- await p.evaluate(()=>finish(0,300))
  assert.equal((await current()).stats[0].won,false)
- await tap('Continue')
  await tap('Jousting')
  assert.equal(await p.getByText(/Compete/).count(),0)
  await tap('Back');await tap('Archery')
  assert.equal(await p.getByText(/Compete/).count(),1)
- await p.evaluate(()=>finish(0,300))
+ await p.evaluate(()=>{s.stats[0].skill=5;s.stats[0].item=3;finish(0,300,[],true,100)})
  assert.equal((await current()).stats[0].won,true)
  assert.equal(await p.evaluate(()=>qualified(s.stats[0])),false)
  const world=(await current()).world

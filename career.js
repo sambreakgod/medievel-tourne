@@ -9,8 +9,6 @@ const week=()=>s.week%12+1
 const finalWeek=()=>week()===12
 const venue=()=>finalWeek()?'Crown Keep':towns[s.week%towns.length]
 const eventName=()=>finalWeek()?'Season Championship':venue()+' Open'
-const qualified=a=>a.season===Math.floor(s.week/12)
-const eligible=a=>!finalWeek()||qualified(a)
 const payout=a=>30+20*a.rank+(finalWeek()?50:venue()===towns[s.hero.town]?10:0)
 
 function portrait(hero){
@@ -69,12 +67,12 @@ function calendar(){
  const first=s.week-week()+1
  const entries=sports.filter((_,i)=>qualified(s.stats[i]))
  page(()=>`<div class="row"><h2>Season ${age()-15}</h2>${btn('Back',()=>hub())}</div>
- <p>Win an Open in a sport to enter its final. Choose one final in week 12. Qualification resets each season. Licences stay with you.</p>
+ <p>Each league has 7 fixtures. Play early or by each deadline. Finish top two and meet the licence goals. Save 35 energy and 14 health for one final in week 12.</p>
  <div class="note">Qualified · ${entries.join(', ')||'None yet'}</div>
  ${Array.from({length:12},(_,i)=>{
   const venueName=i===11?'Crown Keep':towns[(first+i)%towns.length]
   const now=i+1===week()
-  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}</span><small>${now?'NOW · ':''}${i===11?'Final · +50g':venueName===towns[s.hero.town]?'Home · +10g':'Open'}</small></div>`
+  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}</span><small>${now?'NOW · ':''}${i===11?'Final · +50g':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
  }).join('')}<hr>${btn('Return to grounds',()=>hub(),'red')}`)
 }
 
