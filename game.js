@@ -14,7 +14,7 @@ function beep(hz=440){
  o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.14)
 }
 function icon(){
- sound.innerHTML='<svg viewBox="0 0 24 24"><path d="M2 8H7L13 3V21L7 16H2Z"/><path fill="none" stroke="currentColor" stroke-width="2" d="'+(muted?'M16 9L22 15M22 9L16 15':'M16 8Q20 12 16 16M19 5Q26 12 19 19')+'"/></svg>'
+ sound.innerHTML=glyph(muted?'mute':'volume')
  sound.setAttribute('aria-pressed',String(!muted))
 }
 icon();sound.onclick=()=>{muted=!muted;localStorage.quiet=muted?'yes':'no';icon();beep()}
@@ -23,11 +23,20 @@ function btn(label,fn,cls=''){return `<button class="${cls}" data-i="${actions.p
 main.onclick=e=>{let b=e.target.closest('button');if(b){beep();actions[b.dataset.i]()}}
 function page(render,home=false){
  cancelAnimationFrame(frame); actions=[]
+ document.body.classList.toggle('landing',home)
  main.innerHTML=home?render():'<section class="panel">'+render()+'</section>'
+ const panel=main.querySelector('.panel')
+ if(panel){
+  if(panel.querySelector('#arena'))panel.classList.add('playing')
+  if(panel.querySelector('.grounds,.places'))panel.classList.add('wide')
+ }
  scrollTo(0,0)
 }
 function title(){
- page(()=>`<div class="home"><div class="the">THE</div><h1>Grand<span>Tourney</span></h1><nav>${btn(s?'▶  Continue':'▶  Start Career',s?()=>hub():createHero,'red')}${btn('Hall of Fame',hall)}</nav></div>`,true)
+ page(()=>`<div class="home">
+ <h1><img src="art/title.webp" alt="The Grand Tourney"><i></i><i></i><i></i></h1>
+ <nav>${btn(glyph('play')+(s?'Continue':'Start Career'),s?()=>hub():createHero,'red')}
+ ${btn(glyph('cup')+'Hall of Fame',hall)}</nav></div>`,true)
 }
 function start(hero,talent){
  s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
@@ -48,8 +57,10 @@ function advance(match){
  save();return false
 }
 function header(showReminder=true){
- return `<div class="row"><span>Age ${age()} · Week ${s.week%12+1}</span><span>♛ ${crowns()}/5 &nbsp; ${s.gold}g</span></div><hr>
- <div class="row">${['energy','health','joy'].map((a,i)=>`<div style="width:32%">${['Energy','Health','Joy'][i]} ${s[a]}<meter max="100" value="${s[a]}"></meter></div>`).join('')}</div><hr>${showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):''}`
+ return `<div class="hud"><div class="row purse"><span>Age ${age()} · Week ${week()}</span>
+ <span>${glyph('crown')}${crowns()}/5 &nbsp; ${glyph('coin')}${s.gold}g</span></div>
+ <div class="row vitals">${['energy','health','joy'].map((a,i)=>`<div>${glyph(['bolt','heart','star'][i])}${['Energy','Health','Joy'][i]} ${s[a]}<meter aria-label="${a}" max="100" value="${s[a]}"></meter></div>`).join('')}</div></div>
+ ${showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):''}`
 }
 function hub(msg=''){
  s.hero??=defaultHero()
@@ -57,15 +68,19 @@ function hub(msg=''){
  initEstate()
  initSocial()
  save()
- page(()=>header()+`<div class="row player">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
- ${btn('Menu',title)}</div><hr>
- <div class="grid personal">${btn('Social life',social)}${btn('Scrapbook',()=>scrapbook())}</div>
- ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner),'event'):''}
+ page(()=>header()+`<div class="grounds"><div class="stack">
+ <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
+ ${btn('Menu',title,'midnight')}</div>
+ ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
  ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
- ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'event')}
- ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red event'):''}
- ${msg?'<div class="note">'+msg+'</div>':''}<div class="stack">${sports.map((name,i)=>btn(`<span class="row">${name}<small>${(!eligible(s.stats[i])?'Out':(qualified(s.stats[i])?'✓ ':'')+(s.stats[i].won?'♛ Won':tiers[s.stats[i].rank]))}</small></span>`,()=>sport(i))).join('')}
- <div class="grid">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}</div>${btn('Fame & fortune',()=>estate())}</div>`)
+ ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red'):''}
+ ${msg?'<div class="note">'+msg+'</div>':''}
+ <div class="grid shortcuts">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}${btn('Social life',social)}${btn('Scrapbook',()=>scrapbook())}</div>
+ ${btn('Fame & fortune',()=>estate())}</div>
+ <div class="stack entries">
+ ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'midnight')}
+ ${sports.map((name,i)=>btn(`${tile(i)}<span>${name}<small>${!eligible(s.stats[i])?'Out':(qualified(s.stats[i])?'✓ ':'')+(s.stats[i].won?'♛ Won':tiers[s.stats[i].rank])}</small></span><b>›</b>`,()=>sport(i),'discipline')).join('')}
+ </div></div>`)
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)
@@ -73,7 +88,7 @@ function rest(){
 }
 function hall(){
  const list=JSON.parse(localStorage.hall||'[]')
- page(()=>'<h2>Hall of Fame</h2>'+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
+ page(()=>`<div class="feature">${tile(5)}<h2>Hall of Fame</h2></div>`+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
  `<p class="player">${escapeText(t.summary)}</p>${btn('View scrapbook',()=>scrapbook(t.book,hall))}<hr>`).join('')||'<p>Win the King’s Tournament in all five sports to become Grand Champion. Retired careers appear here.</p>')+btn('Back',title))
 }
 function retire(){
@@ -87,7 +102,7 @@ function sport(i,msg=''){
  const a=s.stats[i],price=25*(a.item+1)
  const rival=opponent(i)
  const reward=a.rank<3?"the next licence":finalWeek()?"a royal crown":"a place in the final"
- page(()=>header()+`<h2>${sports[i]}</h2><h3>${tiers[a.rank]} Tournament ${a.won?'♛':''}</h3>
+ page(()=>header()+`<div class="feature">${tile(i)}<div><h2>${sports[i]}</h2><h3>${tiers[a.rank]} Tournament ${a.won?'♛':''}</h3></div></div>
  <div class="row player">${portrait(rival)}<span>${rival.name}<br><small>Age ${rival.age} · ${traits[rival.trait][0]} · Record ${rival.duels[i].join('–')}</small></span></div>
  <p>${eventName()} · Beat ${rival.ratings[i]} for ${payout(a)}g and ${reward}.</p>
  <p>${!eligible(a)?'Missed qualification. Win an Open next season.':finalWeek()?'One final this season. Only King’s tier awards a crown.':qualified(a)?'Qualified for week 12.':'Win to qualify for week 12.'}</p>

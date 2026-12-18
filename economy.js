@@ -128,21 +128,22 @@ function horseStats(i){
 }
 function horseCard(type,stats){
  const breed=breeds[type]
- return `<div class="row"><svg width="65" viewBox="0 0 32 26" shape-rendering="crispEdges" aria-hidden="true">
- <path fill="#33223d" d="M1 16V9H18V5L22 1V5H26L31 9V13H25V19H23V25H19V19H10V25H6V12H4V16Z"/>
- <path fill="${breed.color}" d="M7 10H20V6H25L30 10V12H24V17H7Z"/>
- <path d="M23 7h2v2h-2zM11 10h6v4h-6z" fill="#412538"/></svg>
+ const card=document.createElement('canvas')
+ card.width=148;card.height=110
+ const {horse}=scenery(card.getContext('2d'),4)
+ horse(37,48,1,coats[s.hero.coat],0,true,breed.color)
+ return `<div class="row"><img width="86" src="${card.toDataURL()}" alt="">
  <span>${breed.name}<br><small>${abilities.map((v,j)=>v+' '+stats[j]).join(' · ')}</small></span></div>`
 }
 function stable(msg=''){
  const e=s.estate
- page(()=>header()+`<h2>My horses</h2><p>A free loan horse covers empty slots, injuries and retirement. Owned horses retire after 12 seasons.</p>
+ page(()=>header()+`<div class="feature">${tile(9)}<h2>My horses</h2></div><p>A free loan horse covers empty slots, injuries and retirement. Owned horses retire after 12 seasons.</p>
  ${msg?'<p class="note">'+msg+'</p>':''}
  <div class="stack">${btn('Horse market',()=>market(),'red')}${btn('Back to stables',()=>visit(3))}
  ${e.horses.map((h,id)=>btn(escapeText(h.name)+' · '+(h.retired?'Retired':h.injury?'Injured':breeds[h.type].name)+'<br><small>'+[1,4].filter(i=>mount(i)===h).map(i=>sports[i]).join(' · ')+'</small>',()=>horseDetail(id))).join('')}</div>`)
 }
 function market(msg=''){
- page(()=>header()+`<h2>Horse market</h2><label>Name your horse<input id="horseName" maxlength="18" placeholder="Buttercup"></label>
+ page(()=>header()+`<div class="feature">${tile(9)}<h2>Horse market</h2></div><label>Name your horse<input id="horseName" maxlength="18" placeholder="Buttercup"></label>
  ${msg?'<p>'+msg+'</p>':''}
  ${breeds.map((b,type)=>'<hr>'+horseCard(type,b.stats)+btn('Buy '+b.name+' · '+b.price+'g',()=>{
   if(s.gold<b.price)return market('Not enough gold.')
