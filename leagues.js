@@ -84,7 +84,7 @@ function division(i,previous=false,trial=false,back=()=>sport(i,'',trial)){
 }
 
 function leagueOffice(){
- page(()=>header()+`<div class="feature">${tile(5)}<div><h2>My leagues</h2><h3>Season ${seasonIndex()+1} of ${retirementAge-16}</h3></div></div>
+ page(()=>districtHeader(4)+`<div class="feature">${tile(5)}<div><h2>My leagues</h2><h3>Season ${seasonIndex()+1} of ${retirementAge-16}</h3></div></div>
  <p>One fixture per rival. Choose an Open or a trial. Trials also award town seals.</p>
  <div class="stack">
  ${s.stats.map((a,i)=>{
@@ -92,7 +92,7 @@ function leagueOffice(){
   const status=n===7?nextGoal(a):'Play by week '+(5+n)
   return btn(`${scene(i)}<span>${sports[i]}<small>${tiers[a.rank]} · ${n?'#'+placeOf(l)+' · ':''}${l.rows[0].pts} pts</small><small>${status}</small></span>`,()=>division(i,false,false,leagueOffice),'discipline')
  }).join('')}
- ${btn('Return to grounds',()=>hub(),'red')}</div>
+ ${btn('Return to district',()=>hub(),'red')}</div>
  <hr><p>Seven matches share eleven weeks. The first is due in week 5, then one each week. An unplayed fixture counts as a loss in that sport.</p>
  <p>Each sport keeps its licence. Focus on one league or divide your weeks between them. Only one final fits in week 12.</p>`)
 }

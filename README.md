@@ -26,21 +26,43 @@ The prototype has no payment or ad integrations. Jersey 10 is bundled under the 
 
 ## Seasons and village life
 
-Create a peasant with a name, portrait, birthplace and one starting skill point. Win at home for 10 extra gold. Older careers keep their progress and receive the default identity, Rowan of Willowford.
+Create a peasant with a name, portrait, birthplace and a +3 talent bonus in one sport. Win at home for 10 extra gold. Older careers keep their progress and receive the default identity, Rowan of Willowford.
 
 You have 44 seasons of 12 weeks. The calendar shows home venues and fixture deadlines. Existing careers keep their earned licences, crowns and current final qualifications. Old results stay in the history. The new league tables begin with the current season.
 
-### Main screen
+### Tournament District
 
-- **Training** offers a skill point for 15 energy and one week. Free practice covers both events in each sport.
-- **Local weekly games** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
-- **Monthly big tournament** shows the next cup and previews each sport. Enter the Spring Cup in week 4, the Harvest Cup in week 8 and the Winter Cup in week 12. If you qualify for a season championship, it replaces the Winter Cup. A tournament uses the week, so play any league fixtures due that week early.
+Swipe left or right between Tournament District, Village, Rivals, Social Life, My leagues, Fame & fortune, Scrapbook and The Medieval Times. The pages wrap around. Use the arrow keys or the labelled navigation buttons on desktop. Open **Map** to jump to a page, read letters, check the calendar, handle family reminders or return to the title menu. In the village you can rest, buy energy ales or enter Dirty Alley.
+
+Tap a sign or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
+
+- **Training** opens a 20-level course for each sport. Free practice covers both events in each sport.
+- **Weekly Tournaments** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
+- **Monthly Tournaments** shows the next cup and previews each sport. Enter the Spring Cup in week 4, the Harvest Cup in week 8 and the Winter Cup in week 12. If you qualify for a season championship, it replaces the Winter Cup. A tournament uses the week, so play any league fixtures due that week early.
 
 Choose one sport per cup. Play its main event and trial, reach the minimum in each leg and beat the target with your average plus your bonus. Both legs together cost 35 energy and 8 health on a win or 14 on a loss. Cup winners earn 80–140g by division, 10 fame and a scrapbook entry. Cups do not award league points, seals, licences or crowns.
 
+### Training levels
+
+Each sport has 20 levels and 60 stars. Odd levels use the sport’s town trial. Even levels test the main event. Each new attempt costs 15 energy and one week, even if you miss the target. Your raw score out of 100 earns up to three stars. Meet the first target to advance. Replays of cleared levels are free and keep your best result. Free practice never awards stars.
+
+The three targets rise from 30, 55 and 75 points in level 1 to 77, 89 and 95 in level 20. In sparring, keep your health up and avoid missed moves across two bouts. In the fence run, clear fences and beat the other riders.
+
+Progress improves controls in training, practice and competition. Archers get less wind drift, jousters get steadier lances, swordsmen get longer defence windows, axe throws become more forgiving and riders turn quicker and jump higher. Later drills demand faster responses, more precision or longer sequences. Skill and talent together grant up to 15 bonus points in competitions. Older saves keep their existing skill bonus and begin with an unplayed course.
+
+Village training and riding lessons lead to the same courses. A horse’s own attributes keep their separate five ranks. Improving an attribute requires passing a riding or lance test for 10 energy and one week.
+
+### Dirty Alley
+
+Visit **Village → Dirty Alley**. Side games use in-game gold and take no calendar time. They never affect league standings. Leaving a bout forfeits the stake.
+
+- **Dice gambling** offers 2g, 5g and 10g stakes. Two dice total 2–6 for Low or 8–12 for High. Both pay even money. A correct Seven bet pays five times the stake in profit. Other rolls lose the stake.
+- **Cockfighting** is a reaction game. Match the move on screen before time runs out. First to three takes the 10g pot, including your 5g stake.
+- **1v1 fights** cost 15 energy and 5 health. Win a single sword bout against Muddy Ned, Flint or Lady Knuckles for 5g, 15g or 40g profit respectively. Lose and the opponent keeps your stake.
+
 ### Energy ales
 
-Open **Energy ales** on the main screen or at the tavern. Each career starts with one free Light Ale, including existing saves when first loaded. Buy extra alcohol-free festival ales with in-game gold. Your pack is saved between sessions.
+Open **Energy ales** in the village or at the tavern. Each career starts with one free Light Ale, including existing saves when first loaded. Buy extra alcohol-free festival ales with in-game gold. Your pack is saved between sessions.
 
 | Ale | Price | Energy |
 | --- | ---: | ---: |

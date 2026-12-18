@@ -40,7 +40,7 @@ function createHero(){
  ${swatches('Tunic','coat',coats,['red','blue','green','purple'])}</div></div>
  <div class="stack"><label>Name<input id="name" placeholder="Rowan" maxlength="18" autocomplete="off"></label>
  <label>Birthplace · +10g on home wins<select id="town">${towns.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>
- <label>Starting talent · +1 skill<select id="talent">${sports.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>
+ <label>Starting talent · +3 points<select id="talent">${sports.map((v,i)=>`<option value="${i}">${v}</option>`).join('')}</select></label>
  <div class="grid">${btn('Back',title)}${btn('Begin career',begin,'red')}</div></div>`)
  for(const key of ['skin','hair','coat'])mark(key)
 }
@@ -55,20 +55,26 @@ function calendar(){
   const now=i+1===week()
   const cup=(i+1)%4===0?cups[Math.floor(i/4)]:''
   return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}${cup?'<br><strong>'+cup+'</strong>':''}</span><small>${now?'NOW · ':''}${i===11?'Cup or final':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
- }).join('')}<hr>${btn('Return to grounds',()=>hub(),'red')}`)
+ }).join('')}<hr>${btn('Return to district',()=>hub(),'red')}`)
 }
 
 function village(){
- const places=['Training grounds','Blacksmith','Tavern','Stables',homes[s.home],'Meet villagers']
- page(()=>header()+`<h2>${towns[s.hero.town]} Village</h2>
- <div class="grid places">${places.map((name,i)=>btn(tile(6+i)+'<span>'+name+'</span>',i===5?social:()=>visit(i))).join('')}</div>
- <hr>${btn('Return to grounds',()=>hub(),'red event')}`)
-}
-function train(i,done){
- if(s.energy<15)return done('You need 15 energy. Rest or drink an energy ale.')
- if(s.stats[i].skill>=5)return done('Fully trained.')
- s.stats[i].skill++;s.energy-=15
- if(!advance())done(sports[i]+' skill up!')
+ page(()=>districtHeader(1)+`<div class="places">
+ ${locationTitle(towns[s.hero.town]+' Village','crown')}
+ <div class="location-map street">
+ <img draggable="false" src="art/village.webp" alt="A cobbled village street with a tavern and a glowing forge either side of a stone archway.">
+ <span aria-hidden="true" class="chimney"></span><span aria-hidden="true" class="forge"></span>
+ ${mapSign(homes[s.home],()=>visit(4),'home-pin')}
+ ${mapSign('Training grounds',()=>visit(0),'yard-pin')}
+ ${mapSign('Tavern',()=>visit(2),'inn-pin')}
+ ${mapSign('Dirty Alley',dirtyAlley,'alley-pin')}
+ ${mapSign('Blacksmith',()=>visit(1),'smith-pin')}
+ ${mapSign('Stables',()=>visit(3),'stable-pin')}
+ ${mapSign('Meet villagers',social,'market-pin')}
+ </div>
+ ${localHero()}
+ <div class="village-care">${btn('Rest · 1 week',rest,'midnight')}${aleButton(village)}</div>
+ ${btn('Return to district',()=>hub(),'red village-back')}</div>`)
 }
 function upgrade(i,done){
  const a=s.stats[i],price=25*(a.item+1)
@@ -79,13 +85,13 @@ function upgrade(i,done){
 function visit(place,msg=''){
  const back=text=>visit(place,text)
  function services(){
-  if(place===0)return '<p>Each session costs 15 energy and one week.</p>'+sports.map((name,i)=>btn(name+' · '+s.stats[i].skill+'/5',()=>train(i,back))).join('')
+  if(place===0)return '<p>Earn a star to advance. Cleared levels are free to replay.</p>'+sports.map((name,i)=>btn(name+' · '+cleared(s.stats[i])+'/20',()=>trainingSport(i,undefined,'',()=>back()))).join('')
   if(place===1||place===3){
    const ids=place===1?[0,1,2,3]:[4]
    return '<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
     const level=s.stats[i].item
     return btn(gear[i]+' '+level+'/3 · '+(level===3?'Max':25*(level+1)+'g'),()=>upgrade(i,back))
-   }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson · 15 energy',()=>train(4,back)):'')
+   }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson',()=>trainingSport(4,undefined,'',()=>back())):'')
   }
   if(place===2)return aleButton(()=>back())+`<p>Friends ${s.friends} · ${s.estate.contract?sponsors[s.estate.contract.id].name+' pays '+payment()+'g per week':'Make 2 friends to earn a sponsor.'}</p>`+
    btn('Visit tavern · 5g · 1 week',()=>{if(s.gold<5)return back('Short on gold!');s.gold-=5;s.friends++;s.joy=cap(s.joy+35);if(!advance())back('You made a friend over turnip stew.')})+

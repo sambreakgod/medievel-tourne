@@ -92,7 +92,7 @@ function weeklyWorld(match){
 function newspaper(index=0){
  const w=s.world,issue=w.issues[index]
  if(index===0){w.unread=false;save()}
- page(()=>`<article class="paper"><div class="edition">✦ &nbsp; ${dateLine(issue.week)} &nbsp; ✦</div>
+ page(()=>districtHeader(7)+`<article class="paper"><div class="edition">✦ &nbsp; ${dateLine(issue.week)} &nbsp; ✦</div>
  <h2>The Medieval Times</h2><h3>${escapeText(issue.title)}</h3>
  <p>${escapeText(issue.story)}</p>
  ${issue.extra?'<hr><small>AROUND THE REALM</small><p>'+escapeText(issue.extra)+'</p>':''}
@@ -156,7 +156,7 @@ function profile(r,back){
 }
 function league(){
  const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
- page(()=>`<h2>World rankings</h2><p>50 rivals · 12 weeks per season · Rivals retire at 40 · You retire at ${retirementAge}</p>
+ page(()=>districtHeader(2)+`<h2>Rivals</h2><p>50 rivals · 12 weeks per season · Rivals retire at 40 · You retire at ${retirementAge}</p>
  <div class="stack">${sports.map((name,i)=>{
   const rank=standings(i).findIndex(row=>!row.r)+1
   return btn('<span class="row">'+name+'<small>'+(rank?'#'+rank:'Unranked')+'</small></span>',()=>board(i,league))

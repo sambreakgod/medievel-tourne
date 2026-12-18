@@ -6,19 +6,38 @@ const championship=()=>finalWeek()&&s.stats.some(qualified)
 const cupOpen=()=>week()===cupWeek()&&!championship()
 const dueGames=()=>sports.filter((_,i)=>!finalWeek()&&s.stats[i].league.games.length+5===week())
 
-function groundsEvents(){
+// Each sign is part of a larger button covering its destination in the art.
+function mapSign(name,open,place){
+ return btn('<span>'+name+'</span>',open,'map-sign '+place)
+}
+function locationTitle(title,icon){
+ return `<h2>${glyph(icon)} ${title}</h2>`
+}
+function localHero(){
+ return `<div class="row banner player local-hero">${portrait(s.hero)}
+ <span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span></div>`
+}
+function groundsEvents(msg){
  const due=dueGames()
  const weekly=finalWeek()?'Season break · Returns next week':due.length?due.length+(due.length===1?' fixture':' fixtures')+' due now':venue()+' · Opens & trials'
  const monthly=championship()?'Season finals · Enter now':cupName()+(cupOpen()?' · Enter now':' · Week '+cupWeek())
- function banner(i,label,caption,open,active=false){
-  return btn(scene(i)+'<span>'+label+'<small>'+caption+'</small></span>',open,'discipline'+(active?' ready':''))
- }
- return `<div class="stack entries">
- ${btn('<span class="row">Month '+cupWeek()/4+' of 3<small>Calendar ›</small></span>',calendar,'midnight')}
- ${banner(0,'Training','Build skills & practise',()=>training())}
- ${banner(4,'Local weekly games',weekly,weeklyGames)}
- ${banner(1,'Monthly big tournament',monthly,tournaments,week()===cupWeek())}
- ${aleButton(()=>hub())}
+ const alert=anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map':'Swipe to explore the realm'
+ return `<div class="grounds">
+ ${locationTitle('Tournament District','cup')}
+ <div class="location-map entries">
+ <img draggable="false" src="art/lists.webp" alt="Two jousters charge past the royal box. Archers and swordsmen practise among racks of armour.">
+ <span aria-hidden="true" class="impact"></span><span aria-hidden="true" class="dust"></span>
+ ${mapSign('Training',training,'range-pin')}
+ ${mapSign('Weekly Tournaments',weeklyGames,'lists-pin')}
+ ${mapSign('Monthly Tournaments',tournaments,'royal-pin'+(week()===cupWeek()?' ready':''))}
+ </div>
+ ${localHero()}
+ <div class="field-info">
+ <div class="schedule"><span><small>This week</small>${weekly}</span><span><small>Month ${cupWeek()/4} of 3</small>${monthly}</span></div>
+ ${msg?'<div class="note">'+msg+'</div>':''}
+ ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
+ </div>
+ <small class="swipe-hint">${alert}</small>
  </div>`
 }
 function groundsSection(title,content){
@@ -28,35 +47,16 @@ function chooseSport(detail,open){
  return sports.map((name,i)=>btn(scene(i)+'<span>'+name+'<small>'+detail(s.stats[i],i)+'</small></span>',()=>open(i),'discipline')).join('')
 }
 function weeklyGames(){
- groundsSection('Local weekly games',()=>`
- ${finalWeek()?'<div class="note">Leagues resume next week. Visit the monthly tournament to compete now.</div>'+btn('Monthly big tournament',tournaments,'red'):
+ groundsSection('Weekly Tournaments',()=>`
+ ${finalWeek()?'<div class="note">Leagues resume next week. Visit the monthly tournament to compete now.</div>'+btn('Monthly Tournaments',tournaments,'red'):
  '<div>'+eventName()+' · One fixture per week. Pick an Open for points or a trial for points and a town seal.</div>'}
  ${chooseSport(leagueLabel,i=>sport(i))}
+ ${btn('Season calendar',calendar)}
  ${btn('My leagues',leagueOffice,'midnight')}`)
-}
-function training(){
- groundsSection('Training',()=>`
- <div>Gain a skill point for 15 energy and one week, or practise either event for free.</div>
- ${chooseSport(a=>'Skill '+a.skill+'/5'+(a.skill===5?' · Mastered':' · +'+a.skill*3+' bonus'),i=>trainingSport(i))}`)
-}
-function trainingSport(i,msg=''){
- const a=s.stats[i],again=text=>trainingSport(i,text)
- const practise=trial=>play(i,true,trial,null,{onPractice:again})
- page(()=>header()+sportHeading(i,sports[i],'Training · Skill '+a.skill+'/5')+`
- <div class="stack drills">
- <div class="row">Skill ${pips(a.skill,5)}</div>
- <div>+3 per skill point · +${a.skill*3} now</div>
- ${msg?'<div class="note">'+msg+'</div>':''}
- ${a.skill===5?'<div class="note">Fully trained.</div>':btn('Train · 15 energy · 1 week',()=>train(i,again),'red')}
- ${week()===cupWeek()&&a.skill<5?'<small>Training this week skips the tournament.</small>':''}
- ${aleButton(()=>again())}
- <h3>Free practice</h3>
- ${btn(sports[i],()=>practise(false))}${btn(trialNames[i],()=>practise(true))}
- <div class="grid">${btn('Back',training)}${btn('Grounds',()=>hub(),'midnight')}</div></div>`)
 }
 function tournaments(){
  const finals=championship(),due=cupOpen()?dueGames():[]
- groundsSection('Monthly big tournament',()=>`
+ groundsSection('Monthly Tournaments',()=>`
  <div class="cup-ribbon">${glyph('cup')}<span>${finals?'Season Championship':cupName()}<small>Week ${cupWeek()} · ${cupWeek()===week()?'Open now':'Opens in '+(cupWeek()-week())+' '+(week()+1===cupWeek()?'week':'weeks')}</small></span></div>
  ${finals?'<div>Choose one qualified sport for the season championship. Your final takes the place of the Winter Cup.</div>':
  '<div>Play one sport and its trial for gold, fame and a cup. Cups award no league points or seals.</div>'}
@@ -84,7 +84,7 @@ function cupEntry(i,msg=''){
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${cupOpen()?btn('Enter cup · '+energy+' energy',enter,'red'):'<div class="note">Opens in week '+cupWeek()+'.</div>'}
  ${aleButton(()=>cupEntry(i))}
- <div class="grid">${btn('Back',tournaments)}${btn('Grounds',()=>hub(),'midnight')}</div></div>`)
+ <div class="grid">${btn('Back',tournaments)}${btn('District',()=>hub(),'midnight')}</div></div>`)
 }
 
 // Stock and purchases use the career save. Neither consumes a calendar week.
