@@ -2,7 +2,7 @@ const effects=['Reduces wind drift','Steadies your aim','Adds strike damage','Im
 function results(i,entry,msg){
  const a=s.stats[i]
  page(()=>`<h3>${sports[i]} · ${entry.name}</h3>
- <h2>${entry.win?'Victory!':'Defeat'}</h2>
+ <small>Against ${entry.rival}</small><h2>${entry.win?'Victory!':'Defeat'}</h2>
  <div class="row player"><span>${escapeText(s.hero.name)}</span><span>${entry.score} vs ${entry.target}</span></div>
  <hr><p>${entry.rounds.join(' · ')}</p>
  <small>Personal best · ${a.best}</small><div class="note">${msg}</div>
@@ -18,21 +18,8 @@ function results(i,entry,msg){
   ;[523,659,784,1047].forEach((hz,n)=>setTimeout(()=>beep(hz),n*110))
  }
 }
-function board(i){
- const a=s.stats[i]
- const rows=rivals.map((name,j)=>({name,score:difficulty(j)}))
- if(a.history?.length)rows.push({name:escapeText(s.hero.name)+' (best)',score:a.best})
- rows.sort((x,y)=>y.score-x.score)
- page(()=>`<h2>${sports[i]}</h2><h3>Local leaderboard</h3>
- <p>Your best against current rival scores</p>
- ${rows.map((r,n)=>`<div class="row fixture player"><span>${n+1}. ${r.name}</span><span>${r.score}</span></div>`).join('')}
- <hr><h3>Recent tournaments</h3>
- ${a.history?.map(e=>`<p>${e.name} · ${e.win?'Win':'Loss'}<br><small>Season ${1+Math.floor(e.week/12)}, W${1+e.week%12} · ${e.score} vs ${e.target}</small></p>`).join('')||'<p>No scores yet.</p>'}
- ${btn('Back',()=>sport(i))}`)
-}
-
 function play(i,practice=false){
- const a=s.stats[i],level=a.item,target=difficulty(a.rank),extra=bonus(a)
+ const a=s.stats[i],level=a.item,target=opponent(i).ratings[i],extra=bonus(a)
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',

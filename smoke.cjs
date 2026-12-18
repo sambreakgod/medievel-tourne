@@ -94,6 +94,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   console.log(name,record.history[0])
   assert.equal(record.rank,1)
   assert.equal(record.best,record.history[0].score)
+  const world=(await current()).world
+  const rival=world.roster.find(r=>r.name===record.history[0].rival)
+  assert.deepEqual(rival.duels[index],[1,0])
+  assert.ok(world.issues[0].story.includes(rival.name))
   if(!index){
    await tap('Leaderboard')
    assert.match(await p.locator('main').innerText(),/Elin .best./)
@@ -108,6 +112,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  // Reopen a legacy save, then exercise the final with deterministic match scores.
  await p.evaluate(()=>{
   start(defaultHero(),0)
+  delete s.world
   delete s.hero
   s.week=10
   s.stats[0].rank=3
@@ -125,6 +130,30 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await p.evaluate(()=>finish(0,300))
  assert.equal((await current()).stats[0].won,true)
  assert.equal(await p.evaluate(()=>qualified(s.stats[0])),false)
+ const world=(await current()).world
+ assert.equal(world.roster.length,50)
+ assert.equal(new Set(world.roster.map(r=>r.name)).size,50)
+ assert.ok(world.retired.length>0)
+ assert.ok(world.roster.some(r=>r.age===16))
+ await tap('Continue');await tap('Times')
+ await tap('Older');await tap('Newer')
+ assert.ok((await p.locator('.paper').innerText()).includes('Season 2'))
+ await tap('Back');await tap('Rivals');await tap('Archery')
+ await tap('Next');await p.locator('.rankings button').first()[action]()
+ assert.match(await p.locator('main').innerText(),/Specialty/)
+ await tap('Back');await tap('Back');await tap('Back')
+ await p.reload();await tap('Continue')
+ const reloaded=await current()
+ assert.deepEqual(reloaded.world.roster,world.roster)
+ assert.deepEqual(reloaded.world.pending,world.pending)
+ await tap('Letter')
+ await p.locator('.panel .stack button').first()[action]()
+ const resolved=await current()
+ assert.equal(resolved.world.pending,null)
+ assert.equal(resolved.week,reloaded.week)
+ assert.ok(resolved.gold>=0&&resolved.energy>=0)
+ await p.reload();await tap('Continue')
+ assert.deepEqual(await current(),resolved)
  assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()
