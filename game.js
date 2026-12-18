@@ -22,13 +22,18 @@ let actions=[]
 function btn(label,fn,cls='',disabled=false){return `<button ${disabled?'disabled ':''}class="${cls}" data-i="${actions.push(fn)-1}">${label}</button>`}
 main.onclick=e=>{let b=e.target.closest('button');if(b&&!b.disabled){beep();actions[b.dataset.i]()}}
 function page(render,home=false){
+ districts3D.stop()
  cancelAnimationFrame(frame); actions=[]
  document.body.classList.toggle('landing',home)
  main.innerHTML=home?render():'<section class="panel">'+render()+'</section>'
  const panel=main.querySelector('.panel')
  if(panel){
   if(panel.querySelector('#arena'))panel.classList.add('playing')
-  if(panel.querySelector('.grounds,.places'))panel.classList.add('wide')
+  const map=panel.querySelector('.location-map')
+  if(map){
+   panel.classList.add('wide')
+   districts3D.show(map)
+  }
  }
  scrollTo(0,0)
 }
@@ -83,11 +88,15 @@ function moveDistrict(index,step){
 function districtHeader(index){
  const adjacent=step=>{
   const name=districts[districtIndex(index+step)][0]
-  return btn(step<0?'‹ '+name:name+' ›',()=>moveDistrict(index,step),'midnight')
+  const label=index===1&&step<0?'Return to district':name
+  return btn(step<0?'‹ '+label:label+' ›',()=>moveDistrict(index,step),'midnight')
  }
  const alert=s.world.pending||anniversaryDue()||partner()?.upset
  const dots=districts.map((_,j)=>'<i class="'+(index===j?'here':'')+'"></i>').join('')
- return header(false)+`<nav class="district-nav" data-district="${index}" aria-label="Career pages">
+ const stats=index>1?header(false):`<div class="sky-stats">
+ <span>Age ${age()} · Week ${week()}</span><span>${glyph('crown')}${crowns()}/5</span><span>${glyph('coin')}${s.gold}g</span>
+ <div>${['energy','health','joy'].map((a,i)=>`<span aria-label="${a} ${s[a]}">${glyph(['bolt','heart','star'][i])}${s[a]}</span>`).join('')}</div></div>`
+ return stats+`<nav class="district-nav" data-district="${index}" aria-label="Career pages">
  ${adjacent(-1)}${btn('Map'+(alert?' !':'')+'<span aria-hidden="true">'+dots+'</span>',()=>districtMap(index),alert?'red':'midnight')}${adjacent(1)}</nav>`
 }
 function districtMap(index){

@@ -6,38 +6,35 @@ const championship=()=>finalWeek()&&s.stats.some(qualified)
 const cupOpen=()=>week()===cupWeek()&&!championship()
 const dueGames=()=>sports.filter((_,i)=>!finalWeek()&&s.stats[i].league.games.length+5===week())
 
-// Each sign is part of a larger button covering its destination in the art.
-function mapSign(name,open,place){
- return btn('<span>'+name+'</span>',open,'map-sign '+place)
+// Text floats above each destination, with a larger transparent touch target.
+function mapSign(name,open,place,caption=''){
+ return btn('<span>'+name+(caption?'<small>'+caption+'</small>':'')+'</span>',open,'map-sign '+place)
 }
-function locationTitle(title,icon){
- return `<h2>${glyph(icon)} ${title}</h2>`
-}
-function localHero(){
- return `<div class="row banner player local-hero">${portrait(s.hero)}
- <span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span></div>`
+function locationTitle(title){
+ return `<h2>${title}</h2>`
 }
 function groundsEvents(msg){
  const due=dueGames()
  const weekly=finalWeek()?'Season break · Returns next week':due.length?due.length+(due.length===1?' fixture':' fixtures')+' due now':venue()+' · Opens & trials'
  const monthly=championship()?'Season finals · Enter now':cupName()+(cupOpen()?' · Enter now':' · Week '+cupWeek())
- const alert=anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map':'Swipe to explore the realm'
+ const alert=anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map' :''
  return `<div class="grounds">
- ${locationTitle('Tournament District','cup')}
+ ${locationTitle('Tournament District')}
  <div class="location-map entries">
- <img draggable="false" src="art/lists.webp" alt="Two jousters charge past the royal box. Archers and swordsmen practise among racks of armour.">
- <span aria-hidden="true" class="impact"></span><span aria-hidden="true" class="dust"></span>
+ <picture>
+ <source media="(max-aspect-ratio: 7/10)" srcset="art/lists-portrait.webp">
+ <source media="(min-aspect-ratio: 4/3)" srcset="art/lists-wide.webp">
+ <img loading="lazy" draggable="false" src="art/lists.webp" alt="Two jousters charge past the royal box. Archers and swordsmen practise among racks of armour.">
+ </picture>
  ${mapSign('Training',training,'range-pin')}
- ${mapSign('Weekly Tournaments',weeklyGames,'lists-pin')}
- ${mapSign('Monthly Tournaments',tournaments,'royal-pin'+(week()===cupWeek()?' ready':''))}
+ ${mapSign('Weekly Tournaments',weeklyGames,'lists-pin',weekly)}
+ ${mapSign('Monthly Tournaments',tournaments,'royal-pin'+(week()===cupWeek()?' ready':''),monthly)}
  </div>
- ${localHero()}
- <div class="field-info">
- <div class="schedule"><span><small>This week</small>${weekly}</span><span><small>Month ${cupWeek()/4} of 3</small>${monthly}</span></div>
+ <div class="field-info" tabindex="0">
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
+ ${alert?'<small>'+alert+'</small>':''}
  </div>
- <small class="swipe-hint">${alert}</small>
  </div>`
 }
 function groundsSection(title,content){
