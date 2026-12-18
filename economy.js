@@ -63,7 +63,7 @@ function estate(msg=''){
  page(()=>header()+`<div class="row">${portrait(s.hero)}<h2>${socialTitle()}</h2></div>
  <div class="note">Reputation · ${e.fame}
  ${crowns()===5?'':next<titles.length?`<meter max="${thresholds[next]}" value="${e.fame}"></meter><small>${titles[next]} at ${thresholds[next]}</small>`:' · Earn five crowns to become Grand Champion'}</div>
- <p>Wins earn 5 fame, or 12 in a final. Win all five crowns to become Grand Champion.</p>
+ <p>Wins earn 5 fame in Opens, 8 in trials, 10 in cups and 12 in finals. Win all five crowns to become Grand Champion.</p>
  <div class="steps">${titles.map((t,j)=>'<small class="'+(j<=standing()?'earned':'')+'">'+t+' · '+thresholds[j]+'</small>').join('')}</div>
  <h3>${homes[s.home]} · Weekly accounts</h3>
  <small>Family share · ${householdCost()}g per week</small>

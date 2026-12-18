@@ -19,8 +19,8 @@ function icon(){
 }
 icon();sound.onclick=()=>{muted=!muted;localStorage.quiet=muted?'yes':'no';icon();beep()}
 let actions=[]
-function btn(label,fn,cls=''){return `<button class="${cls}" data-i="${actions.push(fn)-1}">${label}</button>`}
-main.onclick=e=>{let b=e.target.closest('button');if(b){beep();actions[b.dataset.i]()}}
+function btn(label,fn,cls='',disabled=false){return `<button ${disabled?'disabled ':''}class="${cls}" data-i="${actions.push(fn)-1}">${label}</button>`}
+main.onclick=e=>{let b=e.target.closest('button');if(b&&!b.disabled){beep();actions[b.dataset.i]()}}
 function page(render,home=false){
  cancelAnimationFrame(frame); actions=[]
  document.body.classList.toggle('landing',home)
@@ -67,6 +67,7 @@ function header(showReminder=true){
 }
 function hub(msg=''){
  s.hero??=defaultHero()
+ s.ales??=[1,0,0]
  initWorld()
  initEstate()
  initSocial()
@@ -83,10 +84,7 @@ function hub(msg=''){
  ${btn(emblem(0)+'Rest',rest)}${btn(emblem(1)+'Village',village)}${btn(emblem(2)+'Rivals',league)}
  ${btn(emblem(3)+'Times'+(s.world.unread?' ✦':''),()=>newspaper())}${btn(emblem(4)+'Social life',social)}${btn(emblem(5)+'Scrapbook',()=>scrapbook())}</div>
  <div class="grid offices">${btn(emblem(6)+'My leagues',leagueOffice,'midnight')}${btn(emblem(7)+'Fame & fortune',()=>estate(),'midnight')}</div></div>
- <div class="stack entries">
- ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'midnight')}
- ${sports.map((name,i)=>btn(`${scene(i)}<span>${name}<small>${leagueLabel(s.stats[i])}</small></span>`,()=>sport(i),'discipline')).join('')}
- </div></div>`)
+ ${groundsEvents()}</div>`)
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)
@@ -114,7 +112,7 @@ function sport(i,msg='',trial=false){
  const practice=mode=>play(i,true,mode)
  const technique=techniques[i][a.technique]
  const compete=()=>{
-  if(s.energy<energy||s.health<loss)return again('Rest first. You need '+energy+' energy and '+loss+' health.')
+  if(s.energy<energy||s.health<loss)return again('You need '+energy+' energy and '+loss+' health.')
   play(i,false,trial&&!final)
  }
  const l=a.league,n=l.games.length
@@ -132,6 +130,7 @@ function sport(i,msg='',trial=false){
  </div>`:''}
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${eligible(a)?btn('Compete · '+energy+' energy',compete,'red'):'<div class="note">'+(promotes(a)?'County promotion secured.':qualified(a)?'Your final is in week 12.':'Fixtures complete. Check the table and licence goals.')+'</div>'+btn('View calendar',calendar)}
+ ${eligible(a)&&s.energy<energy?aleButton(()=>again()):''}
  ${!eligible(a)||final?'<div class="grid">'+btn('Practice sport',()=>practice(false))+btn('Practice trial',()=>practice(true))+'</div>':btn('Practice · '+(trial?trialNames[i]:sports[i]),()=>practice(trial))}
  </div><div class="stack kit">
  ${btn('<span class="row">League table · '+l.rows[0].pts+' pts<small>'+(n===7?'#'+placeOf(l):'Due week '+(5+n))+' ›</small></span>',()=>division(i,false,trial),'midnight')}
@@ -146,24 +145,27 @@ function sport(i,msg='',trial=false){
  ${a.item<3?btn('Upgrade '+gear[i]+' · '+price+'g',()=>upgrade(i,again)):''}
  </div></div>`)
 }
-function finish(i,points,rounds=[],trial=false,firstLeg=null){
- const a=s.stats[i],event=eventRules(i,trial)
+function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false){
+ const a=s.stats[i],event=monthly?cupRules(i):eventRules(i,trial)
  const {rival,final,target,name,energy,health,loss,minimum}=event
- if(!eligible(a)||s.energy<energy||s.health<loss||final&&firstLeg===null)return sport(i,'Entry requirements not met.')
+ const twoLeg=monthly||final
+ if(!(monthly?cupOpen():eligible(a))||s.energy<energy||s.health<loss||twoLeg&&firstLeg===null){
+  return monthly?tournaments():sport(i,'Entry requirements not met.')
+ }
  const raw=Math.round(points/3)
- const score=(final?Math.round((firstLeg+raw)/2):raw)+bonus(a)
- const low=final&&Math.min(firstLeg,raw)<minimum
+ const score=(twoLeg?Math.round((firstLeg+raw)/2):raw)+bonus(a)
+ const low=twoLeg&&Math.min(firstLeg,raw)<minimum
  const win=!low&&score>target
- const draw=!final&&score===target
+ const draw=!twoLeg&&score===target
  if(!draw)recordDuel(i,rival,win)
- const entry={name,rival:rival.name,week:s.week,score,target,rounds,win,draw,trial,final}
- if(!final)playRound(a.league,entry)
+ const entry={name,rival:rival.name,week:s.week,score,target,rounds,win,draw,trial,final,monthly}
+ if(!twoLeg)playRound(a.league,entry)
  a.best=Math.max(a.best||0,score)
  a.history=[entry,...(a.history||[])].slice(0,5)
  const prize=win?event.prize:5,fame=win?event.fame:0
  s.estate.fame+=fame
  s.gold+=prize;s.energy-=energy;s.health-=win?health:loss;s.joy=cap(s.joy+(win?10:-8))
- const msg=win?awardVictory(i,event):draw?'Draw · One league point.':low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
+ const msg=win?(monthly?name+' won!':awardVictory(i,event)):draw?'Draw · One league point.':low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
  recordMatch(i,entry)
  beep(win?880:150)
  if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame',rival)

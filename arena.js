@@ -12,7 +12,7 @@ function results(i,entry,msg,opponent){
  <div>${portrait(opponent)}${entry.rival}</div>
  </div>
  <div class="rounds">${entry.rounds.map(round=>'<span>'+round+'</span>').join('')}</div>
- <div class="payout">${!entry.final?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
+ <div class="payout">${!entry.final&&!entry.monthly?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
  <div class="note">${msg}</div></div>
  <div class="stack">${btn('Continue',()=>hub(),'red')}${btn('Leaderboard',()=>board(i))}</div>`)
  if(entry.win){
@@ -26,10 +26,13 @@ function results(i,entry,msg,opponent){
   ;[523,659,784,1047].forEach((hz,n)=>setTimeout(()=>beep(hz),n*110))
  }
 }
-function play(i,practice=false,trial=false,firstLeg=null){
- const a=s.stats[i],level=a.item,target=eventRules(i,trial).target,extra=bonus(a)
+function play(i,practice=false,trial=false,firstLeg=null,options={}){
+ const {monthly=false,onPractice=text=>sport(i,text,trial)}=options
+ const a=s.stats[i],level=a.item,extra=bonus(a)
+ const event=monthly?cupRules(i):eventRules(i,trial)
+ const target=event.target
  const [speed,endurance,jumping,temper]=horseStats(i)
- const final=!practice&&finalWeek(),tech=a.technique
+ const twoLeg=!practice&&(event.final||monthly),tech=a.technique
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',
@@ -37,10 +40,10 @@ function play(i,practice=false,trial=false,firstLeg=null){
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
- page(()=>`<div class="brief"><div class="row">${tile(i)}<h2>${trial?trialNames[i]:sports[i]}</h2><small>${practice?'Practice':tiers[a.rank]}</small></div>
+ page(()=>`<div class="brief"><div class="row">${tile(i)}<h2>${trial?trialNames[i]:sports[i]}</h2><small>${practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
  <p>${trial?trialTips[i]:tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
- <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>sport(i,'',trial)):''}</div>`)
+ <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>onPractice('')):''}</div>`)
  const canvas=document.querySelector('#arena'),c=canvas.getContext('2d')
  const controls=document.querySelector('#controls'),readout=document.querySelector('#readout')
  // Keep a drag from suppressing the next button tap on touch browsers.
@@ -68,7 +71,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
   readout.classList.remove('round-end')
   buttons('');status('')
   if(trial){
-   document.querySelector('#round').textContent=final?'Final · First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus +'+extra
+   document.querySelector('#round').textContent=twoLeg?'First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus +'+extra
    draw=trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art})
   }else draw=[projectile,joust,duel,projectile,race][i]()
   tick(last)
@@ -84,8 +87,8 @@ function play(i,practice=false,trial=false,firstLeg=null){
   if(trial){
    const summary=trialNames[i]+' '+points
    buttons(btn('Results',()=>{
-    if(practice)return sport(i,summary+' · No time or energy spent.',true)
-    finish(i,points*3,final?[sports[i]+' '+firstLeg,summary]:[summary],true,firstLeg)
+    if(practice)return onPractice(summary+' · No time or energy spent.')
+    finish(i,points*3,twoLeg?[sports[i]+' '+firstLeg,summary]:[summary],true,firstLeg,monthly)
    },'red'))
    return
   }
@@ -94,12 +97,12 @@ function play(i,practice=false,trial=false,firstLeg=null){
   let avg=Math.round(scores.slice(0,3).reduce((n,v)=>n+v,0)/Math.min(turn,3))
   if(i===2)avg=wins===2?100:0
   if(shootout)avg=target-extra+(points>=60?1:-1)
-  const tied=!practice&&!final&&i===0&&!shootout&&turn===3&&avg+extra===target
+  const tied=!practice&&!twoLeg&&i===0&&!shootout&&turn===3&&avg+extra===target
   if(tied){shootout=true;status('Tied! Score 60+ on one last arrow.')}
-  buttons(btn(tied?'Shootout':complete?(final?'Second leg · '+trialNames[i]:'Results'):'Next round',()=>{
+  buttons(btn(tied?'Shootout':complete?(twoLeg?'Second leg · '+trialNames[i]:'Results'):'Next round',()=>{
    if(tied||!complete)return next()
-   if(practice)return sport(i,'Practice score '+avg+' · No time or energy spent.')
-   if(final)return play(i,false,true,avg)
+   if(practice)return onPractice('Practice score '+avg+' · No time or energy spent.')
+   if(twoLeg)return play(i,false,true,avg,options)
    finish(i,avg*3,scores.map((v,j)=>i===2?(v?'Won':'Lost'):(j===3?'Tie-break ':'')+v+' pts'))
   },'red'))
  }

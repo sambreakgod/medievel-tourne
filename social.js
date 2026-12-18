@@ -34,7 +34,8 @@ function honours(){
 function recordMatch(i,entry){
  if(!entry.win)return
  remember('win','First victory',sports[i]+' against '+entry.rival+' · '+entry.score+' to '+entry.target)
- if(finalWeek())remember(null,sports[i]+' championship',entry.name+' · defeated '+entry.rival)
+ if(entry.monthly)remember(null,entry.name,sports[i]+' · defeated '+entry.rival)
+ if(entry.final)remember(null,sports[i]+' championship',entry.name+' · defeated '+entry.rival)
  if(s.stats[i].won)remember('crown'+i,'Royal crown · '+sports[i],'A place in the King’s record book.')
  if(crowns()===5)remember('grand','Grand Champion','Five sports. Five crowns. One very crowded mantelpiece.')
 }

@@ -58,6 +58,15 @@ function nextGoal(a){
  if(freshSeals(a).length<g.fresh)return progress(freshSeals(a).length,g.fresh)+' seals this season'
  return 'Finish in the top two'
 }
+// Monthly cups use the same two-leg scoring as finals, with their own purse
+// and opponent. They never grant league points, seals or a royal crown.
+function cupRules(i){
+ const a=s.stats[i],rank=a.rank
+ const rival=ordered(a.league).find(row=>row.id!==-1)
+ return {name:cupName(),rival:s.world.roster.find(r=>r.id===rival.id),
+  minimum:[30,45,60,70][rank],target:[62,82,99,112][rank],
+  energy:35,health:8,loss:14,prize:80+20*rank,fame:10,final:false}
+}
 function eventRules(i,trial=false){
  const a=s.stats[i],rival=opponent(i),rank=a.rank
  const final=finalWeek(),hard=trial||final
