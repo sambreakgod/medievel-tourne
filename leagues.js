@@ -68,7 +68,7 @@ function settleLeagues(){
 function division(i,previous=false,trial=false,back=()=>sport(i,'',trial)){
  const a=s.stats[i],l=previous?a.lastLeague:a.league
  const n=l.games.length
- page(()=>`<div class="feature">${tile(i)}<div><h2>${tiers[l.rank]} League</h2><h3>${sports[i]} · Season ${l.season+1}</h3></div></div>
+ page(()=>`${sportHeading(i,tiers[l.rank]+' League',sports[i]+' · Season '+(l.season+1))}
  <div class="row"><span>${n}/7 fixtures · ${l.rows[0].pts} pts</span>${btn('Back',back)}</div>
  <table class="league"><thead><tr><th>#</th><th>Challenger</th><th>W</th><th>D</th><th>L</th><th>±</th><th>Pts</th></tr></thead>
  <tbody>${ordered(l).map((r,j)=>`<tr class="${r.id===-1?'mine':''}"><td>${j+1}</td><td class="player">${escapeText(r.name)}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.diff}</td><td>${r.pts}</td></tr>`).join('')}</tbody></table>
@@ -90,7 +90,7 @@ function leagueOffice(){
  ${s.stats.map((a,i)=>{
   const l=a.league,n=l.games.length
   const status=n===7?nextGoal(a):'Play by week '+(5+n)
-  return btn(`${tile(i)}<span>${sports[i]}<small>${tiers[a.rank]} · ${n?'#'+placeOf(l)+' · ':''}${l.rows[0].pts} pts</small><small>${status}</small></span><b>›</b>`,()=>division(i,false,false,leagueOffice),'discipline')
+  return btn(`${scene(i)}<span>${sports[i]}<small>${tiers[a.rank]} · ${n?'#'+placeOf(l)+' · ':''}${l.rows[0].pts} pts</small><small>${status}</small></span>`,()=>division(i,false,false,leagueOffice),'discipline')
  }).join('')}
  ${btn('Return to grounds',()=>hub(),'red')}</div>
  <hr><p>Seven matches share eleven weeks. The first is due in week 5, then one each week. An unplayed fixture counts as a loss in that sport.</p>

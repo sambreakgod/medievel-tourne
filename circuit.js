@@ -117,7 +117,7 @@ function licenceCard(i,trial=false){
   save()
   licenceCard(i,trial)
  }
- page(()=>header()+`<div class="feature">${tile(i)}<div><h2>${sports[i]}</h2><h3>${a.careerWins} career wins</h3></div></div>
+ page(()=>header()+`${sportHeading(i,sports[i],a.careerWins+' career wins')}
  <div class="row"><h3>Road to the crown</h3>${btn('Back',()=>sport(i,'',trial))}</div>
  <p>Finish in the top two. Win town trials in different places. A trial also counts as a win. Your wins and seals last until promotion.</p>
  ${sealRow(a)}
@@ -128,7 +128,7 @@ function licenceCard(i,trial=false){
   const goals=[]
   if(g.wins)goals.push(mark(r.wins,g.wins)+' wins',mark(r.seals.length,g.towns)+' towns')
   if(g.finals)goals.push(mark(r.finals,g.finals)+' final'+(g.finals>1?'s':''))
-  return `<div class="rung ${active?'current':''}"><div class="row"><span>${done?'✓ ':''}${licenceGoal(j)}</span><small>${active?'NOW':done?'Earned':'Locked'}</small></div>
+  return `<div class="rung ${active?'current':''}">${emblem(8+j)}<div class="row"><span>${done?'✓ ':''}${licenceGoal(j)}</span><small>${active?'NOW':done?'Earned':'Locked'}</small></div>
   ${done?'':`<small>${goals.join(' · ')}${g.fresh?'<br>For each final · '+mark(freshSeals(a).length,g.fresh)+' towns this season':''}</small>`}</div>`
  }).join('')}
  <p>Finish in the league’s top two with all goals met. County promotion happens at season end. Only one championship per season. Your career ends at ${retirementAge}.</p>

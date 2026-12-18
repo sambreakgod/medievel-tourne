@@ -31,16 +31,20 @@ function chaseView(c,art,coat,i){
   poly(gold,[-9,20,-4,24,0,18,4,24,9,20,6,30,-6,30],ink,1)
   rect(-6,30,12,1,rim)
   plate(-16,5,10,9);plate(16,5,10,9)
-  poly(steel,[-14,1,-15,-16,-10,-23,4,-25,13,-19,15,-4,9,3,-4,5])
-  poly(silver,[-13,-12,-11,-20,-4,-23,4,-24,11,-18,12,-12,1,-9],null)
-  poly('#373861',[-13,-9,0,-6,13,-9,13,-4,-1,0,-12,-3],null)
-  line(-10,-18,1,-21,'#ffffff',2)
-  line(-1,-23,0,3,'#474578',3)
-  line(0,-23,1,3,gold,1.5)
-  for(const d of [-1,1]){disc(d*10,-6,2,ink);disc(d*10,-6,1,gold)}
-  poly(coat,[-3,-23,-5,-29,-14,-33,-22,-31+flutter,-28,-24+flutter,-21,-26+flutter,-25,-20+flutter,-15,-24+flutter,-10,-28,-6,-22])
-  line(-19,-30+flutter,-13,-31,'#ffddae',1)
-  rect(-7,-25,7,3,gold)
+  if(!art.helm(true,-21,-30,40,37)){
+   poly(steel,[-14,1,-15,-16,-10,-23,4,-25,13,-19,15,-4,9,3,-4,5])
+   poly(silver,[-13,-12,-11,-20,-4,-23,4,-24,11,-18,12,-12,1,-9],null)
+   poly('#373861',[-13,-9,0,-6,13,-9,13,-4,-1,0,-12,-3],null)
+   line(-10,-18,1,-21,'#ffffff',2)
+   line(-1,-23,0,3,'#474578',3)
+   line(0,-23,1,3,gold,1.5)
+   for(const d of [-1,1]){disc(d*10,-6,2,ink);disc(d*10,-6,1,gold)}
+  }
+  poly(coat,[2,-28,-2,-37,-11,-42,-24,-40+flutter,-34,-30+flutter,-26,-32+flutter,-30,-25+flutter,-15,-31+flutter,-8,-34,-3,-27])
+  poly('#fff5c35c',[-2,-34,-11,-39,-28,-34+flutter,-23,-39+flutter,-11,-41],null)
+  line(-22,-38+flutter,-13,-40,'#ffddae',1)
+  line(-24,-31+flutter,-15,-35,'#26163666',2)
+  rect(-4,-29,7,2,gold)
   c.restore()
  }
  function rider(x,y,t,lean,running){

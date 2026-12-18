@@ -14,9 +14,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal(response.status(),200)
  await p.evaluate(()=>document.fonts.ready)
  // Validate both orientations and every atlas used by the Pages build.
- await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country'].map(name=>{
+ await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight'].map(name=>{
   const image=new Image()
-  image.src='art/'+name+'.webp'
+  image.src='art/'+name+'.webp'+new URL(document.querySelector('script[src]').src).search
   return image.decode()
  })))
  assert.ok(await p.evaluate(()=>document.fonts.check('24px Jersey')))
@@ -24,6 +24,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const tap=async t=>p.getByRole('button',{name:t}).first()[action]()
  await tap('Start Career')
  await p.fill('#name','Elin')
+ const initialPortrait=await p.locator('#hero .portrait').getAttribute('style')
+ await tap('Hair red')
+ assert.notEqual(await p.locator('#hero .portrait').getAttribute('style'),initialPortrait)
  await tap('Tunic blue')
  await p.selectOption('#town','2')
  await p.selectOption('#talent','1')
@@ -31,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const current=()=>p.evaluate(()=>JSON.parse(localStorage.tourney))
  assert.equal((await current()).stats[1].skill,1)
  assert.equal((await current()).hero.coat,1)
- assert.equal(await p.locator('.discipline .tile').count(),5)
+ assert.equal(await p.locator('.discipline .scene').count(),5)
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await tap('Calendar');assert.equal(await p.locator('.fixture').count(),12);await tap('Back')
  await tap('Village');await tap('Training grounds');await tap('Archery');await tap('Back')
@@ -98,6 +101,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    }
    await p.getByRole('button',{name:j===count-1?'Results':'Next round'})[action]({timeout:6000})
   }
+  assert.equal(await p.locator('.scoreline .portrait').count(),2)
   const record=(await current()).stats[index]
   console.log(name,record.history[0])
   assert.equal(record.rank,0)

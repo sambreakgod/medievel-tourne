@@ -36,9 +36,10 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
     line(u,v,u,142,ink,5);line(u,v,u,142,'#bd7238',3)
     if(j!==lane){
      c.save();c.translate(u,v);c.scale(1.45,1.45);shield(0,0,blue);c.restore()
-    }else [ink,red,white,red,gold].forEach((color,k)=>disc(u,v,scale*[1,.92,.66,.45,.21][k],color))
+    }else art.targetFace(u,v,scale)
    }
    if(shot){
+    art.sparks(...aimed,1-delay/.48)
     const travel=Math.min(1,(.48-delay)*6)
     const X=86+(aimed[0]-86)*travel,Y=119+(aimed[1]-119)*travel
     line(X-19,Y+10,X,Y,ink,4);line(X-19,Y+10,X,Y,white,2);disc(X-19,Y+10,3,red)
@@ -131,7 +132,10 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
     line(q+3,150,q+12,151,'#4f2026',1.5)
     line(q+3,113,q+10,114,'#ffe28b',1.5)
    }
-   if(delay)line(blade,111,blade-8,150,ink,4)
+   if(delay){
+    line(blade,111,blade-8,150,ink,4)
+    art.sparks(blade,118,1-delay/.48)
+   }
    const Y=delay?109:56+power*.16
    line(blade,87,blade,132,red,3)
    const body=blade-62
