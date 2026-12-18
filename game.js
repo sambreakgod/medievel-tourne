@@ -137,13 +137,7 @@ function hub(msg=''){
  initSocial()
  initCircuit()
  save()
- page(()=>districtHeader(0)+`<div class="grounds">
- <h2>${glyph('cup')} Tournament District</h2>
- ${groundsEvents()}
- ${msg?'<div class="note">'+msg+'</div>':''}
- ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
- <small class="swipe-hint">${anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map':'Swipe to explore the realm'}</small>
- </div>`)
+ page(()=>districtHeader(0)+groundsEvents(msg))
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)

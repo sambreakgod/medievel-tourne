@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal(response.status(),200)
  await p.evaluate(()=>document.fonts.ready)
  // Validate both orientations and every atlas used by the Pages build.
- await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight'].map(name=>{
+ await p.evaluate(()=>Promise.all(['title','realm','portrait','tiles','festival','country','emblems','faces','banners','helms','twilight','lists','village'].map(name=>{
   const image=new Image()
   image.src='art/'+name+'.webp'+new URL(document.querySelector('script[src]').src).search
   return image.decode()
@@ -34,13 +34,23 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const current=()=>p.evaluate(()=>JSON.parse(localStorage.tourney))
  assert.equal((await current()).stats[1].skill,1)
  assert.equal((await current()).hero.coat,1)
- assert.equal(await p.locator('.entries .discipline .scene').count(),3)
+ async function checkMap(count){
+  await p.locator('.location-map img').evaluate(img=>img.decode())
+  const signs=p.locator('.location-map .map-sign')
+  assert.equal(await signs.count(),count)
+  assert.ok(await signs.evaluateAll(buttons=>buttons.every(button=>{
+   const area=button.getBoundingClientRect(),sign=button.firstElementChild.getBoundingClientRect()
+   return area.height>=44&&area.width>=44&&sign.left>=area.left&&sign.right<=area.right&&sign.top>=area.top&&sign.bottom<=area.bottom
+  })))
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ }
+ await checkMap(3)
  await tap('Weekly Tournaments')
  assert.equal(await p.locator('.discipline .scene').count(),5)
  await tap('Back')
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
  await tap('Map');await tap('Calendar');assert.equal(await p.locator('.fixture').count(),12);await tap('Back')
- await tap('Village');await tap('Training grounds');await tap('Archery');await tap('Back');await tap('Back')
+ await tap('Village');await checkMap(7);await tap('Training grounds');await tap('Archery');await tap('Back');await tap('Back')
  await tap('Blacksmith');await tap('Bow');await tap('Back');await tap('Stables')
  assert.equal((await current()).stats[0].item,1)
  await tap('Back');await tap('Return');await tap('Village');await tap('Rest');await tap('Village');await tap('Rest')

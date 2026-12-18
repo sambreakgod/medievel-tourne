@@ -34,7 +34,7 @@ You have 44 seasons of 12 weeks. The calendar shows home venues and fixture dead
 
 Swipe left or right between Tournament District, Village, Rivals, Social Life, My leagues, Fame & fortune, Scrapbook and The Medieval Times. The pages wrap around. Use the arrow keys or the labelled navigation buttons on desktop. Open **Map** to jump to a page, read letters, check the calendar, handle family reminders or return to the title menu. In the village you can rest, buy energy ales or enter Dirty Alley.
 
-The district has three activities.
+Tap a sign or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
 
 - **Training** opens a 20-level course for each sport. Free practice covers both events in each sport.
 - **Weekly Tournaments** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.

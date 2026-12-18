@@ -6,17 +6,38 @@ const championship=()=>finalWeek()&&s.stats.some(qualified)
 const cupOpen=()=>week()===cupWeek()&&!championship()
 const dueGames=()=>sports.filter((_,i)=>!finalWeek()&&s.stats[i].league.games.length+5===week())
 
-function groundsEvents(){
+// Each sign is part of a larger button covering its destination in the art.
+function mapSign(name,open,place){
+ return btn('<span>'+name+'</span>',open,'map-sign '+place)
+}
+function locationTitle(title,icon){
+ return `<h2>${glyph(icon)} ${title}</h2>`
+}
+function localHero(){
+ return `<div class="row banner player local-hero">${portrait(s.hero)}
+ <span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span></div>`
+}
+function groundsEvents(msg){
  const due=dueGames()
  const weekly=finalWeek()?'Season break · Returns next week':due.length?due.length+(due.length===1?' fixture':' fixtures')+' due now':venue()+' · Opens & trials'
  const monthly=championship()?'Season finals · Enter now':cupName()+(cupOpen()?' · Enter now':' · Week '+cupWeek())
- function banner(i,label,caption,open,active=false){
-  return btn(scene(i)+'<span>'+label+'<small>'+caption+'</small></span>',open,'discipline'+(active?' ready':''))
- }
- return `<div class="stack entries">
- ${banner(0,'Training','Build skills & practise',()=>training())}
- ${banner(4,'Weekly Tournaments',weekly,weeklyGames)}
- ${banner(1,'Monthly Tournaments',monthly,tournaments,week()===cupWeek())}
+ const alert=anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map':'Swipe to explore the realm'
+ return `<div class="grounds">
+ ${locationTitle('Tournament District','cup')}
+ <div class="location-map entries">
+ <img draggable="false" src="art/lists.webp" alt="Two jousters charge past the royal box. Archers and swordsmen practise among racks of armour.">
+ <span aria-hidden="true" class="impact"></span><span aria-hidden="true" class="dust"></span>
+ ${mapSign('Training',training,'range-pin')}
+ ${mapSign('Weekly Tournaments',weeklyGames,'lists-pin')}
+ ${mapSign('Monthly Tournaments',tournaments,'royal-pin'+(week()===cupWeek()?' ready':''))}
+ </div>
+ ${localHero()}
+ <div class="field-info">
+ <div class="schedule"><span><small>This week</small>${weekly}</span><span><small>Month ${cupWeek()/4} of 3</small>${monthly}</span></div>
+ ${msg?'<div class="note">'+msg+'</div>':''}
+ ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
+ </div>
+ <small class="swipe-hint">${alert}</small>
  </div>`
 }
 function groundsSection(title,content){
