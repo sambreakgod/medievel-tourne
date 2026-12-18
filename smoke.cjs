@@ -5,7 +5,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  const p=await b.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}})
  p.setDefaultTimeout(3000)
  const errors=[]
- p.on('pageerror',e=>errors.push(e.message))
+ p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
  await p.goto('http://127.0.0.1:3000')
  await p.evaluate(()=>document.fonts.ready)
  const tap=async t=>p.getByRole('button',{name:t}).first().tap()
@@ -23,25 +23,67 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  await tap('Blacksmith');await tap('Bow');await tap('Back');await tap('Stables')
  assert.equal((await current()).stats[0].item,1)
  await tap('Back');await tap('Return');await tap('Rest')
- for(let name of ['Archery','Jousting','Sword fighting','Axe throwing','Horse racing']){
- await tap(name);await tap('Compete')
- for(let j=0;j<3;j++){
- if(name==='Archery'){
- let a=await p.locator('canvas#arena').evaluate(el=>{
- let d=el.getContext('2d').getImageData(0,0,240,130).data,k=0
- for(;k<d.length;k+=4)if(d[k]===255&&d[k+1]===197)break
- let r=el.getBoundingClientRect()
- return [r.left+3+(k/4%240)*el.clientWidth/240,r.top+3+(Math.floor(k/960)+6)*el.clientHeight/130]})
- await p.touchscreen.tap(...a)
- }else if(name==='Jousting')await tap('Strike')
- else if(name==='Sword fighting')await tap('Left')
- else if(name==='Axe throwing'){await tap('Set angle');await tap('Set power')}
- else {await p.waitForTimeout(1590-j*230);await tap('Jump')}
- await tap(j===2?'Results':'Next round')
+ // Advance game time independently of the test machine's rendering speed.
+ await p.clock.install({time:new Date('2026-01-01T00:00:00Z')})
+ await p.clock.pauseAt(new Date('2026-01-01T00:00:02Z'))
+ const run=ms=>p.clock.runFor(ms)
+ const touch=await p.context().newCDPSession(p)
+ async function throwWeapon(axe,j){
+  const box=await p.locator('#arena').boundingBox()
+  const scale=box.width/320,dir=axe?1:-1
+  for(const [k,type] of ['touchStart','touchMove','touchEnd'].entries()){
+   const x=box.x+box.width/2+dir*(k?50:-50)*scale
+   const y=box.y+box.height/2-dir*(k?18+j*2:-19)*scale
+   await touch.send('Input.dispatchTouchEvent',{type,touchPoints:k===2?[]:[{x,y}]})
+  }
+  await run(1300)
  }
- console.log(name,await p.locator('.note').innerText())
- if(name==='Archery')assert.equal(await p.evaluate(()=>JSON.parse(localStorage.tourney).stats[0].rank),1)
- await tap('Rest')
+ const waitFor=text=>p.locator('#readout').filter({hasText:text}).waitFor({timeout:6000})
+ const before=await current()
+ await tap('Archery');await tap('Practice')
+ for(let j=0;j<3;j++){
+  await throwWeapon(false,j)
+  await tap(j===2?'Results':'Next round')
+ }
+ assert.deepEqual(await current(),before)
+ await tap('Back')
+ const events=['Archery','Jousting','Sword fighting','Axe throwing','Horse racing']
+ for(const [index,name] of events.entries()){
+  await tap(name);await tap('Compete')
+  const count=[3,3,2,3,1][index]
+  for(let j=0;j<count;j++){
+   if(index===0||index===3)await throwWeapon(index===3,j)
+   if(index===1){
+    await tap(['Mid','Low','High'][j]);await tap('Charge')
+    await run(2300-250*j);await waitFor('Strike now');await tap('Strike');await run(940)
+   }
+   if(index===2){
+    await tap('Fight');await tap('Attack')
+    for(let k=0;k<2;k++){
+     await run(550);await waitFor('Strike');await tap(k?'Block':'Dodge')
+     await run(300);await waitFor('Counter now');await tap('Counter');await run(30)
+    }
+   }
+   if(index===4){
+    await tap('Start race');await tap('Sprint')
+    for(let f=0;f<3;f++){
+     await run([1020,1950,2160][f]);await waitFor('Jump now');await tap('Jump')
+
+    }
+    await run(550);await tap('Sprint');await run(2250)
+   }
+   await p.getByRole('button',{name:j===count-1?'Results':'Next round'}).tap({timeout:6000})
+  }
+  const record=(await current()).stats[index]
+  console.log(name,record.history[0])
+  assert.equal(record.rank,1)
+  assert.equal(record.best,record.history[0].score)
+  if(!index){
+   await tap('Leaderboard')
+   assert.match(await p.locator('main').innerText(),/Elin .best./)
+   await tap('Back');await tap('Back')
+  }else await tap('Continue')
+  await tap('Rest')
  }
  await p.reload();await tap('Continue');await tap('Village');await tap('Tavern');await tap('Visit tavern');await tap('Visit tavern');await tap('Sign with');await tap('Back');await tap('Cottage');await tap('Retire');await tap('Enter Hall')
  assert.match(await p.locator('main').innerText(),/Retired/)
@@ -59,6 +101,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.equal((await current()).stats[0].rank,3)
  await p.evaluate(()=>finish(0,300))
  assert.equal((await current()).stats[0].won,false)
+ await tap('Continue')
  await tap('Jousting')
  assert.equal(await p.getByText(/Compete/).count(),0)
  await tap('Back');await tap('Archery')
