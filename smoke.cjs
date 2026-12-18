@@ -44,6 +44,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await p.mouse.down()
    await p.mouse.move(x+dir*50*scale,y-dir*(18+j*2)*scale)
    await p.mouse.up()
+   await run(1300)
    return
   }
   for(const [k,type] of ['touchStart','touchMove','touchEnd'].entries()){
