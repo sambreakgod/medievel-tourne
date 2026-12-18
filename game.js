@@ -38,9 +38,10 @@ function start(hero,talent){
 const age=()=>16+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).length
 const cap=x=>Math.min(100,Math.max(0,x))
 function save(){localStorage.tourney=JSON.stringify(s)}
-function advance(){
+function advance(match){
  s.week++;s.joy=cap(s.joy-2+s.home);if(s.deal)s.gold+=6
  if(age()>=40){retire();return true}
+ weeklyWorld(match)
  save();return false
 }
 function header(){
@@ -49,20 +50,18 @@ function header(){
 }
 function hub(msg=''){
  s.hero??=defaultHero()
+ initWorld()
  save()
  page(()=>header()+`<div class="row player">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${crowns()===5?'Grand Champion':crowns()?'Royal Champion':'Tourney Grounds'}</small></span>
  ${btn('Menu',title)}</div><hr>
  ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'event')}
+ ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red event'):''}
  ${msg?'<div class="note">'+msg+'</div>':''}<div class="stack">${sports.map((name,i)=>btn(`<span class="row">${name}<small>${(!eligible(s.stats[i])?'Out':(qualified(s.stats[i])?'✓ ':'')+(s.stats[i].won?'♛ Won':tiers[s.stats[i].rank]))}</small></span>`,()=>sport(i))).join('')}
- <div class="grid">${btn('Rest',rest,'red')}${btn('Village',village)}</div>${btn('Rivals',league)}</div>`)
+ <div class="grid">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}</div></div>`)
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+30+10*s.home);s.joy=cap(s.joy+15)
  if(!advance())hub('A week off. The fleas missed you.')
-}
-const difficulty=i=>34+11*i+Math.min(10,age()-16)
-function league(){
- page(()=>`<h2>Rivals</h2><p>Each season lasts 12 weeks. Rivals gain skill as you age. You retire at 40.</p>${rivals.map((n,i)=>`<hr>${n} · Age ${age()+i+1}<br><small>${tiers[i]} · Score to beat ${difficulty(i)}</small>`).join('')}<hr>${btn('Back',()=>hub())}`)
 }
 function hall(){
  const list=JSON.parse(localStorage.hall||'[]')
@@ -76,9 +75,11 @@ function retire(){
 const bonus=a=>a.skill*3+a.item*4+(s.joy>=70?3:0)
 function sport(i,msg=''){
  const a=s.stats[i],price=25*(a.item+1)
+ const rival=opponent(i)
  const reward=a.rank<3?"the next licence":finalWeek()?"a royal crown":"a place in the final"
  page(()=>header()+`<h2>${sports[i]}</h2><h3>${tiers[a.rank]} Tournament ${a.won?'♛':''}</h3>
- <p>${eventName()} · Beat ${rivals[a.rank]}’s ${difficulty(a.rank)} for ${payout(a)}g and ${reward}.</p>
+ <div class="row player">${portrait(rival)}<span>${rival.name}<br><small>Age ${rival.age} · ${traits[rival.trait][0]} · Record ${rival.duels[i].join('–')}</small></span></div>
+ <p>${eventName()} · Beat ${rival.ratings[i]} for ${payout(a)}g and ${reward}.</p>
  <p>${!eligible(a)?'Missed qualification. Win an Open next season.':finalWeek()?'One final this season. Only King’s tier awards a crown.':qualified(a)?'Qualified for week 12.':'Win to qualify for week 12.'}</p>
  <p>Skill ${a.skill}/5 · ${gear[i]} ${a.item}/3 · Bonus +${bonus(a)}</p>
  <small>+3 per skill, +4 per gear level, +3 for 70+ joy. Each event costs 5 health, plus 5 on a loss.</small>
@@ -91,8 +92,9 @@ function sport(i,msg=''){
  ${btn('Back',()=>hub())}</div>`)
 }
 function finish(i,points,rounds=[]){
- const a=s.stats[i],score=Math.round(points/3)+bonus(a),target=difficulty(a.rank),win=score>target
- const entry={name:eventName(),week:s.week,score,target,rounds,win}
+ const a=s.stats[i],score=Math.round(points/3)+bonus(a),rival=opponent(i),target=rival.ratings[i],win=score>target
+ recordDuel(i,rival,win)
+ const entry={name:eventName(),rival:rival.name,week:s.week,score,target,rounds,win}
  a.best=Math.max(a.best||0,score)
  a.history=[entry,...(a.history||[])].slice(0,5)
  let prize=win?payout(a):5
@@ -105,6 +107,6 @@ function finish(i,points,rounds=[]){
  if(win&&a.rank<3)msg+=' '+tiers[++a.rank]+' licence earned!'
  else if(win&&finalWeek()){a.won=true;msg+=crowns()===5?' Grand Champion!':' Royal crown won!'}
  beep(win?880:150)
- if(!advance())results(i,entry,msg+' +'+prize+'g')
+ if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g')
 }
 title()

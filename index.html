@@ -64,7 +64,16 @@ input,select{display:block;margin-top:4px;width:100%;background:#fffae3;font:inh
 .champ i{position:absolute;top:-10px;width:7px;height:9px;animation:fall 1.7s linear 2;pointer-events:none}
 @keyframes fall{to{transform:translateY(800px) rotate(540deg)}}
 @media(prefers-reduced-motion:reduce){.champ i{display:none}}
+
+.paper{border-block:5px double #543335;padding:12px 0;margin-bottom:16px}
+.paper h2{text-align:center;border-block:2px solid #543335;margin:9px 0 20px;padding:8px 0;font-size:clamp(31px,9vw,49px)}
+.edition{text-align:center;letter-spacing:1px;font-size:21px}
+.paper p{line-height:1.12;overflow-wrap:anywhere}
+.paper h3{font-size:34px;overflow-wrap:anywhere}
+.rankings button,.rankings .today{padding:5px 9px 9px;font-size:22px}
+.rankings svg{width:28px}
+.rankings .player{flex:1;text-align:left}
 </style>
 <canvas id="world"></canvas><button id="sound" aria-label="Toggle sound"></button><main></main>
-<script src="landscape.js"></script><script src="career.js"></script><script src="arena.js"></script><script src="game.js"></script>
+<script src="landscape.js"></script><script src="career.js"></script><script src="world.js"></script><script src="arena.js"></script><script src="game.js"></script>
 </html>

@@ -43,3 +43,11 @@ Choose Practice on any sport screen for unlimited attempts, including during fin
 - **Horse racing** — Jump shortly before each fence. Sprint to overtake rivals. Each clean jump earns 20 points, with up to 40 for placement. Better saddles reduce sprint costs.
 
 The mobile smoke test uses Playwright touch events and a controlled browser clock for timed inputs.
+
+## Rivals and The Medieval Times
+
+Each career has 50 active rivals. Open **Rivals** for each sport’s standings or select a competitor to see their specialty and your head-to-head record. Your tournament best ranks against the rivals’ current ratings. Rankings are local to this career. Rivals train and compete each week. They retire at 40, leaving their records behind and their colours to new entrants.
+
+Open **Times** on the grounds to read the latest issue. A star marks a new edition. The paper keeps the last 12 issues. Optional letters arrive after the first week and every two to four weeks thereafter. A decision costs no time and applies once. Letters expire after two weeks. Practice leaves the world unchanged.
+
+Existing saves generate a roster when you continue. Previous scores remain intact. Head-to-head records start with the first match played after the update.
