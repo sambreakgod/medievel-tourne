@@ -41,7 +41,7 @@ function recordMatch(i,entry){
 }
 function scrapbook(book=s.social.book,back=()=>hub(),offset=0){
  const recent=book.slice().reverse()
- page(()=>`<article class="paper journal"><div class="edition">✦ &nbsp; ${book.length} memories &nbsp; ✦</div>
+ page(()=>(s&&s.social?.book===book?districtHeader(6):'')+`<article class="paper journal"><div class="edition">✦ &nbsp; ${book.length} ${book.length===1?'memory':'memories'} &nbsp; ✦</div>
  <h2>Scrapbook</h2>
  ${recent.slice(offset,offset+6).map(m=>`<section class="player"><small>${dateLine(m.week)}</small><h3>${escapeText(m.title)}</h3><p>${escapeText(m.story)}</p></section>`).join('')}</article>
  <div class="row">${offset+6<book.length?btn('Older',()=>scrapbook(book,back,offset+6)):''}
@@ -93,12 +93,12 @@ function anniversary(){
  <p>Spending the week elsewhere costs 20 trust, 15 affection and 10 joy.</p>
  <div class="stack">${btn('Celebrate together · 1 week',()=>celebrate(0),'red')}
  ${s.gold>=100?btn('Book a feast · 100g · keep this week',()=>celebrate(100)):'<small>A feast costs 100g and saves the week.</small>'}
- ${btn('Back to grounds',()=>hub())}</div>`)
+ ${btn('Back to district',()=>hub())}</div>`)
 }
 function social(){
  const f=s.social
  const row=p=>btn(`<span class="row">${portrait(p)}<span>${p.name}<br><small>${p===partner()?f.wedding===null?'Dating':'Spouse':p.role}</small></span><small>${p.upset?'Upset':p.family?'♥ '+p.affection:p.friendship+' / 100'}</small></span>`,()=>contact(f.people.indexOf(p)),'contact')
- page(()=>header()+`<div class="row"><h2>Social life</h2>${btn('Back',()=>hub())}</div>
+ page(()=>districtHeader(3)+`<div class="row"><h2>Social Life</h2>${btn('Back',()=>hub())}</div>
  ${f.message?'<p class="note">'+f.message+'</p>':''}
  <h3>Family · ${householdCost()}g/week</h3>
  <div class="stack">${f.people.filter(p=>p.family||p===partner()).map(row).join('')}</div>

@@ -65,6 +65,69 @@ function header(showReminder=true){
  <div class="row vitals">${['energy','health','joy'].map((a,i)=>`<div>${glyph(['bolt','heart','star'][i])}${['Energy','Health','Joy'][i]} ${s[a]}<meter aria-label="${a}" max="100" value="${s[a]}"></meter></div>`).join('')}</div></div>
  ${showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):''}`
 }
+// Only the top-level career pages participate. Arena swipes belong to the sport.
+const districts=[
+ ['District',()=>hub(),6],['Village',village,1],['Rivals',league,2],
+ ['Social Life',social,4],['My leagues',leagueOffice,8],['Fame & fortune',()=>estate(),7],
+ ['Scrapbook',()=>scrapbook(),5],['Times',()=>newspaper(),3]
+]
+const districtIndex=n=>(n+districts.length)%districts.length
+function moveDistrict(index,step){
+ const next=districtIndex(index+step)
+ districts[next][1]()
+ const panel=main.firstElementChild
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  panel.animate([{translate:step*42+'px 0'},{translate:'0 0'}],{duration:190,easing:'ease-out'})
+ }
+}
+function districtHeader(index){
+ const adjacent=step=>{
+  const name=districts[districtIndex(index+step)][0]
+  return btn(step<0?'‹ '+name:name+' ›',()=>moveDistrict(index,step),'midnight')
+ }
+ const alert=s.world.pending||anniversaryDue()||partner()?.upset
+ const dots=districts.map((_,j)=>'<i class="'+(index===j?'here':'')+'"></i>').join('')
+ return header(false)+`<nav class="district-nav" data-district="${index}" aria-label="Career pages">
+ ${adjacent(-1)}${btn('Map'+(alert?' !':'')+'<span aria-hidden="true">'+dots+'</span>',()=>districtMap(index),alert?'red':'midnight')}${adjacent(1)}</nav>`
+}
+function districtMap(index){
+ page(()=>header()+`<div class="stack activities">
+ <div class="row"><h2>District map</h2>${btn('Back',districts[index][1])}</div>
+ <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
+ ${btn('Menu',title,'midnight')}</div>
+ ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
+ ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
+ <div class="grid offices">${districts.map(([name,open,icon],j)=>btn(emblem(icon)+name+(j===7&&s.world.unread?' ✦':''),open,j===index?'red':'midnight')).join('')}</div>
+ ${btn('Season calendar',calendar)}
+ </div>`)
+}
+function currentDistrict(){
+ const nav=main.querySelector('.district-nav')
+ return nav?Number(nav.dataset.district):null
+}
+let gesture=null
+main.addEventListener('pointerdown',e=>{
+ const index=currentDistrict()
+ gesture=e.isPrimary&&e.button===0&&index!==null?{id:e.pointerId,index,x:e.clientX,y:e.clientY,panel:main.firstElementChild}:null
+})
+main.addEventListener('pointercancel',()=>{gesture=null})
+main.addEventListener('pointerup',e=>{
+ const g=gesture
+ gesture=null
+ if(!g||g.id!==e.pointerId||g.panel!==main.firstElementChild)return
+ const dx=e.clientX-g.x,dy=e.clientY-g.y
+ if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return
+ // Remove the original target before a synthetic tap can activate it.
+ e.preventDefault()
+ moveDistrict(g.index,dx<0?1:-1)
+})
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.repeat)return
+ const index=currentDistrict()
+ if(index===null||!['ArrowRight','ArrowLeft'].includes(e.key))return
+ e.preventDefault()
+ moveDistrict(index,e.key==='ArrowRight'?1:-1)
+})
 function hub(msg=''){
  s.hero??=defaultHero()
  s.ales??=[1,0,0]
@@ -74,18 +137,13 @@ function hub(msg=''){
  initSocial()
  initCircuit()
  save()
- page(()=>header()+`<div class="grounds"><div class="stack">
- <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
- ${btn('Menu',title,'midnight')}</div>
- ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
- ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
- ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
+ page(()=>districtHeader(0)+`<div class="grounds">
+ <h2>${glyph('cup')} Tournament District</h2>
+ ${groundsEvents()}
  ${msg?'<div class="note">'+msg+'</div>':''}
- <div class="grid shortcuts">
- ${btn(emblem(0)+'Rest',rest)}${btn(emblem(1)+'Village',village)}${btn(emblem(2)+'Rivals',league)}
- ${btn(emblem(3)+'Times'+(s.world.unread?' ✦':''),()=>newspaper())}${btn(emblem(4)+'Social life',social)}${btn(emblem(5)+'Scrapbook',()=>scrapbook())}</div>
- <div class="grid offices">${btn(emblem(6)+'My leagues',leagueOffice,'midnight')}${btn(emblem(7)+'Fame & fortune',()=>estate(),'midnight')}</div></div>
- ${groundsEvents()}</div>`)
+ ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
+ <small class="swipe-hint">${anniversaryDue()?'Anniversary today · Open Map':partner()?.upset?'Make amends · Open Map':s.world.pending?'Letter waiting · Open Map':'Swipe to explore the realm'}</small>
+ </div>`)
 }
 function rest(){
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)

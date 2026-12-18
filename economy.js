@@ -60,7 +60,8 @@ function settleWeek(match){
 }
 function estate(msg=''){
  const e=s.estate,next=standing()+1
- page(()=>header()+`<div class="row">${portrait(s.hero)}<h2>${socialTitle()}</h2></div>
+ page(()=>districtHeader(5)+`<div class="row">${portrait(s.hero)}<h2>Fame &amp; fortune</h2></div>
+ <h3>${socialTitle()}</h3>
  <div class="note">Reputation · ${e.fame}
  ${crowns()===5?'':next<titles.length?`<meter max="${thresholds[next]}" value="${e.fame}"></meter><small>${titles[next]} at ${thresholds[next]}</small>`:' · Earn five crowns to become Grand Champion'}</div>
  <p>Wins earn 5 fame in Opens, 8 in trials, 10 in cups and 12 in finals. Win all five crowns to become Grand Champion.</p>
@@ -76,7 +77,7 @@ function estate(msg=''){
   s.energy-=15;e.fame+=3
   if(!advance())estate('The crowd cheered. A goose heckled. +3 fame.')
  })}
- ${btn('Back to grounds',()=>hub())}</div>
+ ${btn('Back to district',()=>hub())}</div>
  <hr><h3>Recent weekly payments</h3>
  ${e.ledger.map(row=>`<div class="row fixture"><span>${dateLine(row.week-1)}</span><span>+${row.income}g / −${row.paid}g</span></div>`).join('')||'No payments yet.'}`)
 }

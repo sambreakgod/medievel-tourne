@@ -70,7 +70,7 @@ function trainingSport(i,n=Math.min(levelCount,cleared(s.stats[i])+1),msg='',bac
  }).join('')}</div>
  <small>${assists[i]} · ${Math.round(handling(a)*100)}% mastery</small>
  <div class="grid">${btn('Practise sport',()=>practise(false))}${btn('Practise trial',()=>practise(true))}</div>
- ${btn('Return to grounds',()=>hub(),'midnight')}
+ ${btn('Return to district',()=>hub(),'midnight')}
  </div></div>`)
 }
 function horseLesson(id,j){
@@ -118,5 +118,5 @@ function gradeDrill(drill,score){
  <div class="note">${message}<br><small>${replay?'Free replay':cost+' energy · 1 week spent'}</small></div>
  </div><div class="stack">
  ${horse?btn('Back to horse',back,'red'):btn(passed&&n<levelCount?'Next level':passed?'Review levels':'Review drill',()=>trainingSport(i,passed?Math.min(n+1,levelCount):n,'',back),'red')}
- ${btn('Return to grounds',()=>hub())}</div>`)
+ ${btn('Return to district',()=>hub())}</div>`)
 }

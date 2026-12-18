@@ -30,11 +30,15 @@ Create a peasant with a name, portrait, birthplace and a +3 talent bonus in one 
 
 You have 44 seasons of 12 weeks. The calendar shows home venues and fixture deadlines. Existing careers keep their earned licences, crowns and current final qualifications. Old results stay in the history. The new league tables begin with the current season.
 
-### Main screen
+### Tournament District
+
+Swipe left or right between Tournament District, Village, Rivals, Social Life, My leagues, Fame & fortune, Scrapbook and The Medieval Times. The pages wrap around. Use the arrow keys or the labelled navigation buttons on desktop. Open **Map** to jump to a page, read letters, check the calendar, handle family reminders or return to the title menu. In the village you can rest, buy energy ales or enter Dirty Alley.
+
+The district has three activities.
 
 - **Training** opens a 20-level course for each sport. Free practice covers both events in each sport.
-- **Local weekly games** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
-- **Monthly big tournament** shows the next cup and previews each sport. Enter the Spring Cup in week 4, the Harvest Cup in week 8 and the Winter Cup in week 12. If you qualify for a season championship, it replaces the Winter Cup. A tournament uses the week, so play any league fixtures due that week early.
+- **Weekly Tournaments** lists the five leagues. Choose one fixture per week, with the last league fixtures due in week 11.
+- **Monthly Tournaments** shows the next cup and previews each sport. Enter the Spring Cup in week 4, the Harvest Cup in week 8 and the Winter Cup in week 12. If you qualify for a season championship, it replaces the Winter Cup. A tournament uses the week, so play any league fixtures due that week early.
 
 Choose one sport per cup. Play its main event and trial, reach the minimum in each leg and beat the target with your average plus your bonus. Both legs together cost 35 energy and 8 health on a win or 14 on a loss. Cup winners earn 80–140g by division, 10 fame and a scrapbook entry. Cups do not award league points, seals, licences or crowns.
 
@@ -58,7 +62,7 @@ Visit **Village → Dirty Alley**. Side games use in-game gold and take no calen
 
 ### Energy ales
 
-Open **Energy ales** on the main screen or at the tavern. Each career starts with one free Light Ale, including existing saves when first loaded. Buy extra alcohol-free festival ales with in-game gold. Your pack is saved between sessions.
+Open **Energy ales** in the village or at the tavern. Each career starts with one free Light Ale, including existing saves when first loaded. Buy extra alcohol-free festival ales with in-game gold. Your pack is saved between sessions.
 
 | Ale | Price | Energy |
 | --- | ---: | ---: |

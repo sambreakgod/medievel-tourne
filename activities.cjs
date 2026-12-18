@@ -8,6 +8,33 @@ const assert=require('node:assert/strict')
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(process.env.GAME_URL||'http://127.0.0.1:3000/')
+  await p.evaluate(()=>{muted=true;start(defaultHero(),0)})
+  const touch=await p.context().newCDPSession(p)
+  async function swipe(left=true,y=395){
+   for(let k=0;k<=6;k++){
+    const x=left?278-34*k:74+34*k
+    await touch.send('Input.dispatchTouchEvent',{type:k===0?'touchStart':k===6?'touchEnd':'touchMove',touchPoints:k===6?[]:[{x,y}]})
+   }
+  }
+  const district=()=>p.evaluate(()=>currentDistrict())
+  assert.equal(await p.locator('.grounds button').count(),3)
+  assert.equal((await p.locator('.grounds h2').innerText()).trim(),'Tournament District')
+  const training=await p.locator('.entries button').first().boundingBox()
+  await swipe(true,training.y+training.height/2)
+  assert.equal(await district(),1)
+  for(const i of [2,3,4,5,6,7,0]){
+   await swipe()
+   assert.equal(await district(),i)
+  }
+  await swipe(false)
+  assert.equal(await district(),7)
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await district(),0)
+  assert.equal(await p.evaluate(()=>s.week),0)
+  await p.evaluate(()=>play(0,true))
+  await swipe()
+  assert.equal(await p.locator('#arena').count(),1)
+  assert.equal(await district(),null)
   await p.evaluate(()=>{
    muted=true
    start(defaultHero(),1)

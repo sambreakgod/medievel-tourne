@@ -14,11 +14,9 @@ function groundsEvents(){
   return btn(scene(i)+'<span>'+label+'<small>'+caption+'</small></span>',open,'discipline'+(active?' ready':''))
  }
  return `<div class="stack entries">
- ${btn('<span class="row">Month '+cupWeek()/4+' of 3<small>Calendar ›</small></span>',calendar,'midnight')}
  ${banner(0,'Training','Build skills & practise',()=>training())}
- ${banner(4,'Local weekly games',weekly,weeklyGames)}
- ${banner(1,'Monthly big tournament',monthly,tournaments,week()===cupWeek())}
- ${aleButton(()=>hub())}
+ ${banner(4,'Weekly Tournaments',weekly,weeklyGames)}
+ ${banner(1,'Monthly Tournaments',monthly,tournaments,week()===cupWeek())}
  </div>`
 }
 function groundsSection(title,content){
@@ -28,15 +26,16 @@ function chooseSport(detail,open){
  return sports.map((name,i)=>btn(scene(i)+'<span>'+name+'<small>'+detail(s.stats[i],i)+'</small></span>',()=>open(i),'discipline')).join('')
 }
 function weeklyGames(){
- groundsSection('Local weekly games',()=>`
- ${finalWeek()?'<div class="note">Leagues resume next week. Visit the monthly tournament to compete now.</div>'+btn('Monthly big tournament',tournaments,'red'):
+ groundsSection('Weekly Tournaments',()=>`
+ ${finalWeek()?'<div class="note">Leagues resume next week. Visit the monthly tournament to compete now.</div>'+btn('Monthly Tournaments',tournaments,'red'):
  '<div>'+eventName()+' · One fixture per week. Pick an Open for points or a trial for points and a town seal.</div>'}
  ${chooseSport(leagueLabel,i=>sport(i))}
+ ${btn('Season calendar',calendar)}
  ${btn('My leagues',leagueOffice,'midnight')}`)
 }
 function tournaments(){
  const finals=championship(),due=cupOpen()?dueGames():[]
- groundsSection('Monthly big tournament',()=>`
+ groundsSection('Monthly Tournaments',()=>`
  <div class="cup-ribbon">${glyph('cup')}<span>${finals?'Season Championship':cupName()}<small>Week ${cupWeek()} · ${cupWeek()===week()?'Open now':'Opens in '+(cupWeek()-week())+' '+(week()+1===cupWeek()?'week':'weeks')}</small></span></div>
  ${finals?'<div>Choose one qualified sport for the season championship. Your final takes the place of the Winter Cup.</div>':
  '<div>Play one sport and its trial for gold, fame and a cup. Cups award no league points or seals.</div>'}
@@ -64,7 +63,7 @@ function cupEntry(i,msg=''){
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${cupOpen()?btn('Enter cup · '+energy+' energy',enter,'red'):'<div class="note">Opens in week '+cupWeek()+'.</div>'}
  ${aleButton(()=>cupEntry(i))}
- <div class="grid">${btn('Back',tournaments)}${btn('Grounds',()=>hub(),'midnight')}</div></div>`)
+ <div class="grid">${btn('Back',tournaments)}${btn('District',()=>hub(),'midnight')}</div></div>`)
 }
 
 // Stock and purchases use the career save. Neither consumes a calendar week.

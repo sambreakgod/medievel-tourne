@@ -574,3 +574,41 @@ input,select{font-size:max(20px,1em)}
  .dice-mat .die{animation:stamp .24s ease-out}
 }
 @media(max-width:420px){.side-game{gap:12px;font-size:24px;padding-inline:10px}.side-game small{font-size:18px}.pit{font-size:22px}}
+
+/* Eight swipeable career pages. Keep vertical panning for long lists. */
+main:has(.district-nav){touch-action:pan-y pinch-zoom;user-select:none;overflow-x:clip}
+.district-nav{display:grid;grid-template-columns:1fr minmax(82px,.72fr) 1fr;align-items:stretch;gap:8px;margin-bottom:19px}
+.district-nav button{padding:7px 2px 10px;font-size:22px}
+.district-nav span{display:flex;justify-content:center;gap:4px;margin-top:4px}
+.district-nav i{width:5px;height:5px;background:#b6b7d1;rotate:45deg}
+.district-nav i.here{background:#ffca41;box-shadow:0 0 4px #ffcf52}
+.panel:has(.grounds){width:min(100%,710px)}
+.grounds{display:flex;flex-direction:column;gap:12px}
+.grounds h2{margin:0;text-align:center;color:#ffe4a0;text-shadow:0 3px #29132c;font-size:clamp(29px,7.9vw,43px)}
+.grounds h2 .glyph{width:.8em}
+.grounds .entries .discipline{min-height:clamp(82px,13.7svh,129px)}
+.grounds .swipe-hint{text-align:center;color:#ffdc91}
+.grounds .note{font-size:20px}
+.village-care{display:grid;grid-template-columns:1fr 1.6fr;gap:9px;margin-bottom:15px}
+.village-care button{padding-inline:6px}
+.activities .banner{font-size:21px}
+@media(max-width:760px){
+ .district-nav{gap:6px;margin-bottom:14px}
+ .district-nav button{font-size:clamp(17px,4.8vw,22px)}
+ .grounds .entries .discipline{min-height:clamp(76px,23vw,108px)}
+ .grounds .entries .scene{background-size:max(100%,420px) 510%}
+ .village-care{grid-template-columns:1fr 2fr}
+ .village-care button{font-size:19px;padding-inline:4px}
+ .village-care small{font-size:16px}
+ .village-care .tankard{width:24px}
+ .village-care .ale-link{gap:3px}
+ .grounds .swipe-hint,.grounds .note{font-size:18px}
+}
+@media(max-width:365px){
+ .village-care .tankard,.grounds h2 .glyph{display:none}
+ .village-care button{font-size:18px}
+}
+@media(max-height:670px){
+ .grounds .entries .discipline{min-height:66px}
+ .grounds .note{font-size:17px}
+}

@@ -55,15 +55,16 @@ function calendar(){
   const now=i+1===week()
   const cup=(i+1)%4===0?cups[Math.floor(i/4)]:''
   return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}${cup?'<br><strong>'+cup+'</strong>':''}</span><small>${now?'NOW · ':''}${i===11?'Cup or final':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
- }).join('')}<hr>${btn('Return to grounds',()=>hub(),'red')}`)
+ }).join('')}<hr>${btn('Return to district',()=>hub(),'red')}`)
 }
 
 function village(){
  const places=['Training grounds','Blacksmith','Tavern','Stables',homes[s.home],'Meet villagers']
- page(()=>header()+`<h2>${towns[s.hero.town]} Village</h2>
+ page(()=>districtHeader(1)+`<h2>${towns[s.hero.town]} Village</h2>
+ <div class="village-care">${btn('Rest · 1 week',rest,'midnight')}${aleButton(village)}</div>
  <div class="grid places">${places.map((name,i)=>btn(tile(6+i)+'<span>'+name+'</span>',i===5?social:()=>visit(i))).join('')}
  ${btn('Dirty Alley',dirtyAlley,'alley-sign')}</div>
- <hr>${btn('Return to grounds',()=>hub(),'red event')}`)
+ <hr>${btn('Return to district',()=>hub(),'red event')}`)
 }
 function upgrade(i,done){
  const a=s.stats[i],price=25*(a.item+1)

@@ -8,7 +8,7 @@ function dirtyAlley(){
  ${btn(rooster(false)+'<span>Cockfighting<small>First to three · 5g stake</small></span>',roosterPit,'side-game midnight')}
  ${btn(emblem(2)+'<span>1v1 fights<small>Three rivals · Up to 40g profit</small></span>',fightClub,'side-game midnight')}
  <small>Only in-game gold changes hands. Leaving a bout forfeits your stake.</small>
- ${btn('Return to grounds',()=>hub())}</div>`)
+ ${btn('Return to district',()=>hub())}</div>`)
 }
 function die(value){
  const dots=[[4,4],[12,12],[12,4],[4,12],[4,8],[12,8],[8,8]]
@@ -114,5 +114,5 @@ function brawlResult(rival,win){
  page(()=>header()+`<div class="stack activities">
  ${sportHeading(2,win?'Victory!':'Defeat',rival.name+' · '+(win?'+'+rival.profit:'−'+rival.stake)+'g')}
  <div>15 energy and 5 health spent. The league clerk saw nothing.</div>
- ${btn('Choose rival',fightClub,'red')}${btn('Back to alley',dirtyAlley)}${btn('Return to grounds',()=>hub())}</div>`)
+ ${btn('Choose rival',fightClub,'red')}${btn('Back to alley',dirtyAlley)}${btn('Return to district',()=>hub())}</div>`)
 }
