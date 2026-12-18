@@ -409,3 +409,34 @@ body[data-place=alley] .field .discipline{height:23%}
  .field .activities>div:not(.row,.crossroads){max-width:94vw}
  body:is([data-place=weekly],[data-place=monthly]) .field .discipline{height:25%}
 }
+/* The same three controls stay under the player's thumbs between clashes. */
+.pit [hidden]{display:none}
+.pit-score,.pit-rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center}
+.pit-score strong{font-size:1.8em;color:var(--gold)}
+.pit .bird{display:block;margin:0 auto .14em;width:2.6em}
+.pit .bird.rival{transform:scaleX(-1)}
+.pit small{display:block}
+.pit-rules{color:#ffda59;font-size:1.14em}
+.pit-rules small{font-size:.74em;color:#fff4cf}
+.pit-move{-webkit-tap-highlight-color:transparent;padding:.45em .1em;font-size:1em;min-height:64px}
+.pit-move.chosen{opacity:1;color:var(--gold)}
+.pit-move.chosen:before{display:none}
+.pit-clock{height:8px;border-radius:8px;background:#17153180;overflow:hidden}
+.pit-clock i{display:block;height:100%;background:linear-gradient(90deg,#ffc438,#6dfbb8);transform-origin:left}
+.pit .clash{font-size:clamp(19px,4.8vw,28px);min-height:1.3em;display:grid;place-items:center}
+.pit-hint{min-height:2.4em}
+.pit-lobby button{min-height:44px}
+@media(max-height:700px){
+ .pit,.pit .stack{gap:5px}
+ .pit-score strong{font-size:1.4em}
+ .pit .bird{width:1.68em}
+ .pit:has(.pit-lobby:not([hidden])) .pit-score{display:none}
+ body[data-place=pit] .open{padding-bottom:calc(10px + var(--safe-bottom))}
+}
+@media(max-height:430px) and (orientation:landscape){
+ .pit:has(.pit-live:not([hidden])) h2,.pit-score .bird{display:none}
+ .pit-move{min-height:48px}
+ .pit .clash{font-size:clamp(16px,2.72vw,22px)}
+ .pit .pit-lobby{font-size:13px}
+ .pit-lobby .grid{gap:0}
+}

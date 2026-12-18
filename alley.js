@@ -49,46 +49,124 @@ function rooster(blue){
  <path fill="${blue?'#3661b3':'#c34129'}" d="M19 25h7v3h-6zM29 26h3v2h-3z"/>
  <path fill="#ffcf42" d="M39 15h3v2h4v1h-7z"/></svg>`
 }
+// In cycle order, each move counters the move before it.
+const pitMoves=['Peck','Dodge','Flap']
+function clashResult(player,opponent){
+ if(player===opponent)return 0
+ return player===(opponent+1)%3?1:-1
+}
 function roosterPit(){
  const stake=5
- let wins=0,losses=0,previous=-1
- const moves=['Peck','Dodge','Flap']
- const arena=()=>`<div class="pit"><div>Sir Clucks ${wins} – ${losses} Eggbert</div><div class="birds">${rooster(false)}${rooster(true)}</div></div>`
+ let wins=0,losses=0,previous=-1,practice=false,phase='lobby'
+ let remaining,duration,last
+ const rule=(name,i)=>name+'<small>beats '+pitMoves[(i+2)%3]+'</small>'
+ const moves=()=>pitMoves.map((name,i)=>btn(rule(name,i),()=>move(i),'pit-move')).join('')
+ // Keep the scene, score and input targets mounted throughout the bout.
+ page('pit',()=>header(false)+`<div class="pit stack">
+ <h2>Cockfighting</h2>
+ <div class="pit-score">
+ <div>${rooster(false)}Sir Clucks<small>You</small></div>
+ <strong aria-live="polite">0 – 0</strong>
+ <div>${rooster(true)}Eggbert<small>Rival</small></div>
+ </div>
+ <div class="pit-lobby stack">
+ <p>Counter Eggbert’s move before time runs out. First to three points wins.</p>
+ <div class="pit-rules">${pitMoves.map((name,i)=>'<span>'+rule(name,i)+'</span>').join('')}</div>
+ <small>Matching moves tie. Wrong or late? Eggbert scores. Each point speeds up the clock.</small>
+ <p class="note">5g entry · 10g pot · No week spent</p>
+ ${btn(s.gold<stake?'Need 5g':'Start bout · 5g',()=>startBout(false),'red',s.gold<stake)}
+ <div class="grid">${btn('Free practice',()=>startBout(true))}${btn('Back to alley',dirtyAlley)}</div>
+ </div>
+ <div class="pit-live stack" hidden>
+ <small class="pit-mode"></small>
+ <div class="clash" role="status"></div>
+ <div class="pit-clock" role="meter" aria-label="Time remaining" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+ <div class="pit-rules">${moves()}</div>
+ <small class="pit-hint"></small>
+ ${btn('Leave practice',roosterPit,'leave-practice')}
+ </div>
+ <div class="pit-done stack" hidden>
+ <h3></h3><p class="note"></p>
+ ${btn('Play again',roosterPit,'red')}${btn('Back to alley',dirtyAlley)}
+ </div></div>`)
+ const find=selector=>main.querySelector('.pit '+selector)
+ const live=find('.pit-live'),prompt=find('.clash'),clock=find('.pit-clock'),hint=find('.pit-hint')
+ const buttons=live.querySelectorAll('.pit-move')
+ function pay(amount){
+  s.gold+=amount
+  save()
+  main.querySelector('.sky-stats .purse').innerHTML=glyph('coin')+s.gold+'g'
+ }
+ function startBout(free){
+  if(phase!=='lobby'||(!free&&s.gold<stake))return
+  practice=free
+  if(!free)pay(-stake)
+  find('.pit-lobby').hidden=true
+  live.hidden=false
+  find('.leave-practice').hidden=!free
+  find('.pit-mode').textContent=free?'Practice · No gold at stake':'First to three · 10g pot'
+  scrollTo(0,0)
+  exchange()
+ }
  function exchange(){
-  const cue=(previous+1+roll(previous<0?3:2))%3
-  previous=cue
-  let open=true,start
-  const duration=2100-(wins+losses)*240
-  function move(j){
-   if(!open)return
-   open=false;cancelAnimationFrame(frame)
-   const hit=cue===j
-   if(hit)wins++
-   else losses++
-   beep(hit?710:170)
-   const finished=wins===3||losses===3
-   if(wins===3){s.gold+=2*stake;save()}
-   page('pit',()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
-   <div class="note">${finished?(wins===3?'Sir Clucks rules the roost! +5g':'Eggbert takes the perch. −5g'):hit?'Point to Sir Clucks!':j===-1?'Too slow! Eggbert scores.':'Wrong move! Eggbert scores.'}</div>
-   ${finished?btn('Play again',roosterPit,'red')+btn('Back to alley',dirtyAlley):btn('Next clash',exchange,'red')}</div>`)
+  previous=(previous+1+roll(previous<0?3:2))%3
+  phase='choose'
+  remaining=duration=2800-(wins+losses)*250
+  prompt.textContent='Eggbert uses '+pitMoves[previous]+'!'
+  hint.textContent='Choose the counter · Matching moves tie'
+  for(const b of buttons){
+   b.disabled=false
+   b.classList.remove('chosen')
   }
-  page('pit',()=>header()+`<div class="stack activities"><h2>Cockfighting</h2>${arena()}
-  <div class="clash">Use ${moves[cue]}!</div><meter aria-label="Time remaining" max="1" value="1"></meter>
-  <div class="stakes">${moves.map((name,j)=>btn(name,()=>move(j),'midnight')).join('')}</div></div>`)
-  const meter=main.querySelector('meter[aria-label="Time remaining"]')
-  function tick(now){
-   start??=now
-   meter.value=1-(now-start)/duration
-   if(meter.value<=0)move(-1)
-   else frame=requestAnimationFrame(tick)
-  }
+  showTime()
+  last=null
   frame=requestAnimationFrame(tick)
  }
- page('pit',()=>header()+`<div class="stack activities">
- <div class="row"><h2>Cockfighting</h2>${btn('Back',dirtyAlley)}</div>${arena()}
- <div>Coach Sir Clucks. Tap the move called out before the bar empties. Each clash gets faster. First to three wins.</div>
- <div class="note">Stake 5g · Winner takes 10g · No week spent</div>
- ${btn(s.gold<stake?'Need 5g':'Start bout · 5g',()=>{if(s.gold<stake)return;s.gold-=stake;save();exchange()},'red',s.gold<stake)}</div>`)
+ function showTime(){
+  clock.firstElementChild.style.transform='scaleX('+remaining/duration+')'
+  const percent=String(Math.round(remaining/duration*100))
+  if(clock.getAttribute('aria-valuenow')!==percent)clock.setAttribute('aria-valuenow',percent)
+ }
+ function tick(now){
+  // A suspended tab or a slow first paint must not consume a whole turn.
+  if(last!=null&&!document.hidden)remaining=Math.max(0,remaining-Math.min(100,now-last))
+  last=now
+  if(phase==='choose')showTime()
+  if(remaining>0)frame=requestAnimationFrame(tick)
+  else if(phase==='choose')move(-1)
+  else if(wins===3||losses===3)finish()
+  else exchange()
+ }
+ function move(j){
+  if(phase!=='choose')return
+  cancelAnimationFrame(frame)
+  phase='feedback'
+  const result=clashResult(j,previous)
+  if(result>0)wins++
+  if(result<0)losses++
+  if(wins===3&&!practice)pay(2*stake)
+  find('strong').textContent=wins+' – '+losses
+  buttons.forEach((b,k)=>{b.disabled=true;b.classList.toggle('chosen',k===j)})
+  districts3D.clash(j,previous)
+  beep(result>0?710:result<0?170:390)
+  prompt.textContent=result>0?'Point to Sir Clucks!':result<0?'Point to Eggbert!':'Tie · No point'
+  const counter=pitMoves[(previous+1)%3]
+  hint.textContent=j<0?'Time up · '+counter+' beats '+pitMoves[previous]:
+   result===0?'Both chose '+pitMoves[j]+' · Try '+counter:
+   pitMoves[result>0?j:previous]+' beats '+pitMoves[result>0?previous:j]
+  remaining=0
+  showTime()
+  remaining=1350
+  last=null
+  frame=requestAnimationFrame(tick)
+ }
+ function finish(){
+  phase='done'
+  live.hidden=true
+  find('.pit-done').hidden=false
+  find('h3').textContent=wins===3?'Sir Clucks rules the roost!':'Eggbert takes the perch.'
+  find('.pit-done p').textContent=practice?'Practice · No gold changed hands':wins===3?'10g pot · +5g profit':'−5g stake'
+ }
 }
 const fighters=[
  {name:'Muddy Ned',stake:5,profit:5,style:0,skin:1,hair:2,coat:2},

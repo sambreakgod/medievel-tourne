@@ -184,6 +184,7 @@ function careerScene(k,{place,hero,roll,mount,home,choices}){
    banner(px*1.35,57,size*1.14,d===1?blue:red)
    rail(d<0?-half:px*.74,d<0?px*.74:half,60,4,true)
    const rider=model(px,68,size*1.37,-d*.93)
+   k.foreground(rider,size*3.5,size*2.35)
    horse(rider,d>0?blue:red,d>0?0xf5cd92:0xa15022,true)
    bush(d*half*.93,75,5)
   }
@@ -223,11 +224,15 @@ function careerScene(k,{place,hero,roll,mount,home,choices}){
  }
  function flock(focus){
   for(const d of [-1,1]){
-   const bird=batch(focus,4*d,0,0,(o,t)=>{
-    o.position.x=d*(3.7+.63*cos(t*3))
-    o.position.y=.35*Math.abs(sin(5*t))
-    o.rotation.z=.15*sin(4*t+d)
+   const bird=batch(focus,4*d,0,0,(o,t,pose)=>{
+    const move=d<0?pose.player:pose.opponent
+    const pulse=move>=0?sin(PI*Math.min(1,(t-pose.at)/.58)):0
+    o.position.x=d*(3.7+.45*cos(t*3)+pulse*(move===1?2:move===0?-1.7:0))
+    o.position.y=.24*Math.abs(sin(5*t))+(move===2?2.7*pulse:0)
+    o.rotation.x=move===0?.41*pulse:0
+    o.rotation.z=.11*sin(4*t+d)+d*(move===1?.35*pulse:0)
    })
+   if(place==='pit')k.shadowOf(bird,2.45,1.87)
    bird.rotation.y=-d*.93
    ball(bird,d>0?blue:orange,0,2.24,0,1.88,1.77,2.33)
    ball(bird,cream,0,4,1.3,1.47,1.68,1.34)
@@ -284,7 +289,11 @@ function careerScene(k,{place,hero,roll,mount,home,choices}){
    tube(fire,orange,0,1,0,1.12,2.98,0)
    ball(fire,gold,0,.72,.44,.92,1.16,.83)
   }
-  if(place==='pit')flock(focus)
+  if(place==='pit'){
+   const ring=batch(k.actors,x,0,ground(y))
+   ring.scale.setScalar(size)
+   flock(ring)
+  }
   else if(place==='dice')dice(focus,roll)
   else{
    for(const d of [-1,1])person(model(x+d*size*3.6,y,size*1.93,-d*.98),d===1?blue:red,'sword',d*1.6)

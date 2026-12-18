@@ -69,7 +69,7 @@ const assert=require('node:assert/strict')
    hub()
    check(skillPoints(a)===15&&cleared(a)===0,'Legacy skill')
    const click=text=>{
-    const b=[...main.querySelectorAll('button')].find(b=>b.textContent.includes(text))
+    const b=[...main.querySelectorAll('button')].find(b=>!b.closest('[hidden]')&&b.textContent.includes(text))
     check(b&&!b.disabled,'Unavailable button '+text+' on '+main.innerText)
     b.click()
    }
@@ -102,17 +102,27 @@ const assert=require('node:assert/strict')
    Math.random=()=>0
    click('Back');click('Cockfighting');click('Start bout')
    check(s.gold===35&&JSON.parse(localStorage.tourney).gold===35,'Stake persisted')
-   for(let k=0;k<3;k++){
-    click(main.querySelector('.clash').innerText.split(' ')[1].slice(0,-1))
-    if(k<2)click('Next clash')
+   const score=()=>main.querySelector('.pit-score strong').textContent
+   const choose=index=>main.querySelectorAll('.pit-move')[index].click()
+   for(let j=0;j<3;j++){
+    check(clashResult(j,j)===0,'Tie')
+    check(clashResult((j+1)%3,j)===1,'Winning counter')
+    check(clashResult((j+2)%3,j)===-1,'Losing counter')
    }
-   check(s.gold===45,'Rooster win')
+   // Deterministic Eggbert cycles Peck, Dodge, Flap.
+   choose(0);choose(1)
+   check(score()==='0 – 0'&&main.querySelector('.clash').textContent.includes('Tie'),'Tie and duplicate input')
+   run(28);choose(0)
+   check(score()==='0 – 1','Wrong counter')
+   for(const counter of [0,1,2]){run(28);choose(counter)}
+   check(score()==='3 – 1'&&s.gold===45&&JSON.parse(localStorage.tourney).gold===45,'Rooster win')
+   run(30)
+   click('Play again');click('Free practice')
+   for(const counter of [1,2,0]){choose(counter);run(28)}
+   check(score()==='3 – 0'&&s.gold===45,'Free practice')
    click('Play again');click('Start bout')
-   for(let k=0;k<3;k++){
-    run(46-k*5)
-    if(k<2)click('Next clash')
-   }
-   check(s.gold===40,'Rooster timeout')
+   run(260)
+   check(score()==='0 – 3'&&s.gold===40,'Rooster timeout')
    click('Back to alley');click('1v1 fights');click('Muddy Ned')
    check(s.gold===35&&s.health===95&&s.energy===85,'Bout entry')
    click('Fight');click('Attack')

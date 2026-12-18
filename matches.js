@@ -1,7 +1,7 @@
 // Project the original 320 × 180 hit coordinates into the full-screen world.
 // The transparent input canvas in theme.css uses the same width and height.
 function matchScene(k,{sport:i,trial,brawl,breed,hero}){
- const {width,half,angle,ground,root,model,batch,tree,bush,banner,rail,tower,cottage,barrel,
+ const {width,half,angle,ground,root,actors,shadowOf,batch,tree,bush,rail,tower,cottage,barrel,
   box,tube,beam,disc,ball,leaf,person,horse,shield,flag,rand,choose,cream,gold,red,blue,green,
   iron,steel,navy,timber,wood,dark,orange,hues,T}=k
  const {sin,cos,PI}=Math
@@ -62,19 +62,21 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   node.position.set(X(u),(floor-v)*uy/cos(angle),ground(Y(floor)))
  }
  function prop(size=1){
-  const g=batch(root)
+  const g=batch(actors)
   g.scale.setScalar(scale*size)
   return g
  }
  function fighter(c,yaw,identity){
   const g=prop(13.8)
   g.rotation.y=yaw
+  shadowOf(g,scale*18,scale*12)
   const {weapon,torso}=person(g,c,'sword',0,identity)
   return {g,weapon,torso}
  }
  function rider(c,skin,yaw,size=10){
   const g=prop(size)
   g.rotation.y=yaw
+  shadowOf(g,scale*size*(trial?1.5:3.2),scale*size*(trial?3:1.36))
   const mounted=horse(g,c,skin,true,false)
   return {g,mounted}
  }
@@ -100,6 +102,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
  if(range&&(!trial||i===0)){
   const bowman=prop(trial?14:13.2)
   bowman.rotation.y=trial?2.21:1.13
+  shadowOf(bowman,scale*17,scale*12)
   at(bowman,trial?47:39,151)
   const arms=person(bowman,color,i===0?'bow':'idle',0,hero)
   const target=bullseye(33),dummy=[]
@@ -171,6 +174,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
  }
  if(i===3){
   const stump=prop(),mark=prop(),blade=prop(),chopper=prop(12)
+  shadowOf(chopper,scale*16,scale*12)
   person(chopper,color,'idle',0,hero)
   chopper.rotation.y=1.47
   box(stump,wood,0,0,0,188,27,38)

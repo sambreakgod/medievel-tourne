@@ -16,7 +16,11 @@ const assert=require('node:assert/strict')
    await p.waitForFunction(place=>document.body.dataset.place===place&&document.querySelector('.live canvas'),place)
    const problems=await p.evaluate(()=>{
     const issues=[]
-    const canvas=document.querySelector('.live canvas')
+    const canvas=document.querySelector('.live canvas:not(.backdrop)')
+    const backdrop=document.querySelector('.live .backdrop')
+    if(['lists','village','match','pit','title'].includes(document.body.dataset.place)){
+     if(!backdrop||!backdrop.width||!canvas.width)issues.push('Missing layer')
+    }
     const rect=canvas.getBoundingClientRect()
     if(rect.x||rect.y||rect.width!==innerWidth||rect.height!==innerHeight)issues.push('Viewport')
     if(document.documentElement.scrollWidth>innerWidth)issues.push('Horizontal overflow')
@@ -53,6 +57,13 @@ const assert=require('node:assert/strict')
    await p.evaluate(open)
    await check(place)
   }
+  await p.getByRole('button',{name:'Cockfighting'}).tap()
+  await check('pit')
+  await p.getByRole('button',{name:'Free practice'}).tap()
+  const mounted=await p.locator('.live canvas:not(.backdrop)').elementHandle()
+  await p.locator('.pit-move').first().tap()
+  assert.ok(await mounted.evaluate(el=>el.isConnected))
+  await p.getByRole('button',{name:'Leave practice'}).tap()
   await p.evaluate(()=>weeklyGames())
   await check('weekly')
   for(const trial of [false,true]){

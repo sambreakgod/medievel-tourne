@@ -4,13 +4,20 @@ const districts3D=(()=>{
  let renderer,camera,active,view,frame,previous=0,aspect=0,elapsed=0
  let context,state,lastPose
  const repaint=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window)
- let pending,slowFrames=0,pixelLimit=1900000
+ // A single reusable backdrop keeps the arena and crowd out of every action frame.
+ const layered=new Set(['title','lists','village','match','pit'])
+ const backdrop=document.createElement('canvas')
+ backdrop.className='backdrop'
+ backdrop.setAttribute('aria-hidden','true')
+ let pending,backdropScene,slowFrames=0,fastFrames=0,pixelLimit=1500000
+ let nextPaint=0
  const scenes=new Map(),motion=matchMedia('(prefers-reduced-motion: reduce)')
  const angle=.55,depth=1/Math.sin(angle)
  function stop(){
   cancel(frame)
   view?.classList.remove("live")
   state={}
+  lastPose=null
   active=null
   view=null
  }
@@ -18,7 +25,10 @@ const districts3D=(()=>{
   if(!view||!active||document.hidden||renderer.getContext().isContextLost())return
   if(!motion.matches||context.place==="match")frame=repaint(draw)
   const game=context.place==='match'
-  if(previous&&(now-previous<33||game&&state===lastPose))return
+  // Keep the fractional deadline on high-refresh displays. Comparing a rounded
+  // interval against the last frame can skip every second refresh at 60 Hz.
+  const interval=1000/(game||context.place==='pit'?60:30)
+  if(previous&&(now<nextPaint-1||(game&&state===lastPose)))return
   // Never queue another animation frame while the GPU is still busy.
   const gl=renderer.getContext()
   if(pending){
@@ -28,18 +38,40 @@ const districts3D=(()=>{
   }
   if(previous){
    const delta=now-previous
-   elapsed+=Math.min(.15,delta/1000)
-   if(delta>86&&pixelLimit>245000&&++slowFrames>=5){
-    pixelLimit=Math.max(245000,Math.min(pixelLimit,gl.drawingBufferWidth*gl.drawingBufferHeight)*.64)
-    slowFrames=0
-    fit(view.clientWidth,view.clientHeight)
+   elapsed+=Math.min(.1,delta/1000)
+   // Only sustained pressure changes quality. Ignore long pauses and let
+   // resolution recover when the device has spare time again.
+   if(delta<250){
+    slowFrames=delta>interval*1.65?slowFrames+1:Math.max(0,slowFrames-1)
+    fastFrames=delta<interval*1.15?fastFrames+1:0
+    const pixels=gl.drawingBufferWidth*gl.drawingBufferHeight
+    if((slowFrames>=5&&pixels>250000)||(fastFrames>=180&&pixelLimit<1500000)){
+     pixelLimit=slowFrames>=5?Math.max(245000,pixels*.68):Math.min(1500000,pixelLimit*1.2)
+     slowFrames=fastFrames=0
+     fit(view.clientWidth,view.clientHeight)
+    }
    }
   }
+  nextPaint=previous&&now-nextPaint<interval?nextPaint+interval:now+interval
   previous=now
   lastPose=state
-  for(const animate of active.animations)animate(game?state.t||0:elapsed)
+  for(const animate of active.animations)animate(game?state.t||0:elapsed,state)
   active.move?.(state)
-
+  for(const update of active.contacts)update()
+  if(active.actors&&backdropScene!==active){
+   const {actors,root,sun,scene}=active
+   actors.visible=false
+   root.visible=true
+   sun.castShadow=true
+   renderer.render(scene,camera)
+   backdrop.width=renderer.domElement.width
+   backdrop.height=renderer.domElement.height
+   backdrop.getContext('2d').drawImage(renderer.domElement,0,0)
+   root.visible=false
+   actors.visible=true
+   sun.castShadow=false
+   backdropScene=active
+  }
   renderer.render(active.scene,camera)
   if(gl.fenceSync&&(!motion.matches||game))pending=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
  }
@@ -54,7 +86,7 @@ const districts3D=(()=>{
   sun.shadow.dispose()
  }
  function refresh(){
-  if(!view)return
+  if(!view||document.hidden||renderer.getContext().isContextLost())return
   cancel(frame)
   const w=view.clientWidth,h=view.clientHeight
   if(!w||!h)return
@@ -62,6 +94,7 @@ const districts3D=(()=>{
   if(!camera||Math.abs(aspect-ratio)>.002){
    scenes.forEach(dispose)
    scenes.clear()
+   backdropScene=null
    aspect=ratio
    const half=50*ratio
    camera=new THREE.OrthographicCamera(-half,half,50,-50,1,600)
@@ -75,12 +108,13 @@ const districts3D=(()=>{
   if(active)scenes.delete(key)
   else if(scenes.size>=6){
    const oldest=scenes.keys().next().value
+   if(scenes.get(oldest)===backdropScene)backdropScene=null
    dispose(scenes.get(oldest))
    scenes.delete(oldest)
   }
   active??=build(100*aspect,context)
   scenes.set(key,active)
-  previous=0
+  previous=slowFrames=fastFrames=0
   draw(performance.now())
   view.classList.toggle('live',!renderer.getContext().isContextLost())
  }
@@ -97,14 +131,18 @@ const districts3D=(()=>{
    renderer.shadowMap.enabled=true
    renderer.shadowMap.type=THREE.PCFSoftShadowMap
    canvas.setAttribute('aria-hidden','true')
-   canvas.addEventListener('webglcontextlost',()=>{cancel(frame);pending=null;view?.classList.remove('live')})
+   canvas.addEventListener('webglcontextlost',()=>{cancel(frame);pending=backdropScene=null;view?.classList.remove('live')})
    canvas.addEventListener('webglcontextrestored',refresh)
    window.addEventListener('resize',refresh)
    document.addEventListener('visibilitychange',refresh)
    motion.addEventListener('change',refresh)
   }
   view=el
-  el.prepend(renderer.domElement)
+  if(layered.has(location.place))el.prepend(backdrop,renderer.domElement)
+  else{
+   backdrop.remove()
+   el.prepend(renderer.domElement)
+  }
   // Coalesce synchronous career updates before constructing scenery.
   frame=repaint(refresh)
  }
@@ -138,10 +176,36 @@ const districts3D=(()=>{
    node.position.set(x,y,z)
    node.userData={p:[],n:[],c:[],i:[]}
    parent.add(node)
-   if(animate)animations.push(t=>animate(node,t))
+   if(animate)animations.push((t,pose)=>animate(node,t,pose))
    return node
   }
   const root=batch(scene)
+  const actors=layered.has(location.place)?batch(scene):null
+  const shadows=[],contacts=[]
+  // Only promote whole models in front of the scenery. Nested moving parts
+  // of fixed structures keep a copy of their parent's local coordinate frame.
+  function foreground(group,rx,rz){
+   actors.add(group)
+   if(rx)shadowOf(group,rx,rz)
+  }
+  function movingPart(parent){
+   if(!actors||parent===actors)return parent
+   if(parent===root)return actors
+   const anchor=batch(actors)
+   parent.updateWorldMatrix(true,false)
+   parent.matrixWorld.decompose(anchor.position,anchor.quaternion,anchor.scale)
+   return anchor
+  }
+  function shadowOf(subject,rx,rz){
+   const spot=batch(subject.parent)
+   tube(spot,0x331827,0,0,0,1,.02,1,16)
+   spot.scale.set(rx,1,rz)
+   shadows.push(spot)
+   contacts.push(()=>{
+    spot.position.set(subject.position.x,.01,subject.position.z)
+    spot.visible=subject.visible
+   })
+  }
   const mat=new T.Matrix4(),normal=new T.Matrix3(),v=new T.Vector3(),rot=new T.Euler()
   function part(group,key,create,color,x,y,z,w,h,d,rx=0,ry=0,rz=0){
    if(!shapes.has(key))shapes.set(key,create())
@@ -202,7 +266,7 @@ const districts3D=(()=>{
    tube(g,timber,x,y+1.9*size,z,.09*size,3.8*size)
    ball(g,gold,x,y+3.92*size,z,.22*size)
    const phase=rand()*5
-   const cloth=batch(g,x,y+3.6*size,z,(o,t)=>{o.rotation.y=.32*sin(t*3+phase)-.25;o.rotation.z=.08*sin(t*5+phase)})
+   const cloth=batch(g===root?movingPart(g):g,x,y+3.6*size,z,(o,t)=>{o.rotation.y=.32*sin(t*3+phase)-.25;o.rotation.z=.08*sin(t*5+phase)})
    cloth.scale.setScalar(size)
    for(let j=0;j<6;j++)box(cloth,color,.24+j*.46,-.7+.09*j,.16*sin(j),.5,1.4-j*.18,.12,0,-.25*cos(j))
    box(cloth,gold,.27,-.7,.02,.22,1.48,.16)
@@ -437,7 +501,7 @@ const districts3D=(()=>{
     box(royal,j%2?red:0xfcbd37,j*1.5,11.3-.4*Math.abs(j),1,1.63,1.5,7.8,0,0,-Math.sign(j)*.265)
     ball(royal,j%2?red:gold,j*1.5,10.73-.4*Math.abs(j),4.7,.81,1,.5)
    }
-   flag(royal,0,12,0,red,1.5)
+   flag(movingPart(royal),0,12,0,red,1.5)
    // A crowned spectator in the centre of the balcony.
    ball(royal,violet,0,4.7,3.63,2.02,1.58,1.12)
    for(const s of [-1,1])ball(royal,gold,s*1.55,5.41,4,.54)
@@ -461,6 +525,7 @@ const districts3D=(()=>{
      o.position.x=j*(1-x*2)*run
      o.rotation.y=j*Math.asin(Math.max(-1,Math.min(1,-12*sin(phase*PI))))
     })
+    foreground(rider,k*4.5,k*1.96)
     horse(rider,j===1?red:blue,j===1?0x8e4423:0xffe3ad,true)
    }
    rail(-half-1,half+1,48.8,1.47)
@@ -476,8 +541,9 @@ const districts3D=(()=>{
    const targetX=-half+scale*(2.55+(rangeCount-1)*4.5)
    const yaw=Math.atan2(targetX-archerX,-8*depth)
    const archer=model(archerX,73,scale,yaw)
+   foreground(archer,scale*1.5,scale)
    person(archer,green,'bow')
-   const arrow=batch(root,0,0,0,(o,t)=>{
+   const arrow=batch(actors,0,0,0,(o,t)=>{
     const u=(t*3/(2*PI)+.67)%1
     const f=Math.min(1,u*5)
     o.visible=u<.48
@@ -488,10 +554,12 @@ const districts3D=(()=>{
    box(arrow,red,0,0,-2.41,.15,.6,.67)
    for(const s of [-1,1]){
     const g=model(width*.267+2.05*s*scale,72+s,scale,-1.05*s)
+    foreground(g,scale*1.6,scale)
     person(g,s===1?red:blue,'sword',s===1?0:PI)
    }
    // A mounted marshal watches the range, with tented armouries on wide screens.
    const marshal=model(0,69,Math.min(2.42,width/28),.86)
+   foreground(marshal,scale*2.3,scale*1.9)
    horse(marshal,teal,0x9d4b28)
    const guard=batch(marshal,0,2.61,0)
    guard.scale.setScalar(.93)
@@ -575,8 +643,9 @@ const districts3D=(()=>{
    if(type==='home'||type==='forge'){
     box(g,stone,3.26,9,-.9,1.47,5.5,1.46)
     box(g,timber,3.26,11.61,-.9,1.88,.67,1.81)
+    const chimney=movingPart(g)
     for(let i=0;i<3;i++){
-     const smoke=batch(g,3.26,12,-.9,(o,t)=>{
+     const smoke=batch(chimney,3.26,12,-.9,(o,t)=>{
       const a=(i/3+t*.32)%1
       o.position.set(3.26+2*a*a,12+4.6*a,-.9)
       o.scale.setScalar(.94*sin(a*PI)+.01)
@@ -606,8 +675,9 @@ const districts3D=(()=>{
    if(type==='forge'){
     box(g,iron,1.62,2.2,1.34,4.67,4.45,2.17)
     box(g,0xb22420,1.62,1.69,2.5,3.28,3,.29)
+    const hearth=movingPart(g)
     for(let i=-2;i<3;i++){
-     const flame=batch(g,1.6+i*.54,.2,2.94,(o,t)=>o.scale.y=.92+.33*sin(10*t+i*3))
+     const flame=batch(hearth,1.6+i*.54,.2,2.94,(o,t)=>o.scale.y=.92+.33*sin(10*t+i*3))
      tube(flame,orange,0,1,0,.68,2.84,0,6)
      ball(flame,0xffdf22,0,.58,.42,.37,1.2,.43)
     }
@@ -669,7 +739,7 @@ const districts3D=(()=>{
    const mill=model(-width*.092,32,.91)
    tube(mill,cream,0,4.6,0,3,9.2,1.94)
    tube(mill,red,0,10.63,0,2.67,3.4,0)
-   const wind=batch(mill,0,8,3.2,(o,t)=>o.rotation.z=.3+t*.67)
+   const wind=batch(movingPart(mill),0,8,3.2,(o,t)=>o.rotation.z=.3+t*.67)
    ball(wind,gold,0,0,.4,.74)
    for(let j=0;j<4;j++){
     const blade=batch(wind)
@@ -714,6 +784,7 @@ const districts3D=(()=>{
      o.position.z=ground(y+4.4*sin(a))
      o.rotation.y=Math.atan2(-d*sin(a),3*cos(a))
     })
+    foreground(villager,k*1.16,k*.76)
     person(villager,c,'walk',y)
    }
    for(const s of [-1,1]){
@@ -734,20 +805,31 @@ const districts3D=(()=>{
    if(town)village()
    else arena()
   }else{
-   const kit={T,angle,width,half,depth,ground,scene,sun,root,batch,model,animations,rand,choose,
+   const kit={T,actors,foreground,shadowOf,angle,width,half,depth,ground,scene,sun,root,batch,model,animations,rand,choose,
     box,tube,disc,beam,ball,leaf,flag,tree,bush,tower,cottage,market,rail,barrel,shield,person,sword,horse,target,
     red,blue,navy,gold,cream,timber,wood,dark,stone,iron,steel,green,teal,violet,orange,hues,foliage}
    if(location.place==='match')move=matchScene(kit,location)
-   else careerScene(kit,location)
+   else move=careerScene(kit,location)
   }
   seal(root)
+  if(actors){
+   seal(actors)
+   if(shadows.length){
+    const shade=new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.21,depthWrite:false})
+    for(const spot of shadows)spot.children[0].material=shade
+    material.addEventListener('dispose',()=>shade.dispose())
+   }
+  }
   for(const geometry of shapes.values())geometry.dispose()
-  return {scene,sun,animations,material,move}
+  return {scene,sun,animations,material,move,root,actors,contacts}
  }
  function action(next){
   if(context.place!=='match'||!view||renderer.getContext().isContextLost())return false
   state=next
   return true
  }
- return {show,stop,action}
+ function clash(player,opponent){
+  if(context.place==='pit')state={player,opponent,at:elapsed}
+ }
+ return {show,stop,action,clash}
 })()

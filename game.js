@@ -82,7 +82,7 @@ function advance(match){
 }
 function header(showReminder=true){
  const stats=`<div class="sky-stats">
- <span>Age ${age()} · Week ${week()}</span><span>${glyph('crown')}${crowns()}/5</span><span>${glyph('coin')}${s.gold}g</span>
+ <span>Age ${age()} · Week ${week()}</span><span>${glyph('crown')}${crowns()}/5</span><span class="purse">${glyph('coin')}${s.gold}g</span>
  <div>${['energy','health','joy'].map((a,i)=>`<span aria-label="${a} ${s[a]}">${glyph(['bolt','heart','star'][i])}${s[a]}</span>`).join('')}</div></div>`
  return stats+(showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):'')
 }

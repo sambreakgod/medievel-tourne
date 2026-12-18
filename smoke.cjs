@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return b.x===0&&b.y===0&&b.width===innerWidth&&b.height===innerHeight
   }))
   if(await scene.evaluate(el=>el.classList.contains('live'))){
-   assert.ok(await scene.locator('canvas').isVisible())
+   assert.ok(await scene.locator('canvas:not(.backdrop)').isVisible())
   }else{
    await scene.locator('img').evaluate(img=>img.decode())
    assert.ok(await scene.locator('img').isVisible())

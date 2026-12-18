@@ -36,7 +36,7 @@ Swipe left or right between Tournament District, Village, Rivals, Social Life, M
 
 Full-screen 3D scenes run from character creation through the Hall of Fame. In training and tournaments, select a sport by tapping the athlete, equipment or label. Tap a villager in Social Life to arrange an outing or select a sport in Rivals to open the rankings. Scroll through longer lists of fixtures and skills. During events the camera keeps the action in view in portrait and landscape.
 
-The game pauses scenery animation when the page is hidden. Reduced motion keeps career scenery still while preserving the movement needed to play all five sports and their trials. Browsers without WebGL use illustrated backdrops and the original canvas events with the same controls, scoring and save data.
+The title screen, both main districts, sporting events and rooster pit cache the scenery while moving characters render separately. Sports and rooster bouts target up to 60 frames per second, with rendering resolution adjusted to the device. The game pauses scenery animation when the page is hidden. Reduced motion keeps career scenery still while preserving the movement needed to play all five sports and their trials. Browsers without WebGL use illustrated backdrops and the original canvas events with the same controls, scoring and save data.
 
 Tap a label or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
 
@@ -61,7 +61,7 @@ Village training and riding lessons lead to the same courses. A horse’s own at
 Visit **Village → Dirty Alley**. Side games use in-game gold and take no calendar time. They never affect league standings. Leaving a bout forfeits the stake.
 
 - **Dice gambling** offers 2g, 5g and 10g stakes. Two dice total 2–6 for Low or 8–12 for High. Both pay even money. A correct Seven bet pays five times the stake in profit. Other rolls lose the stake.
-- **Cockfighting** is a reaction game. Match the move on screen before time runs out. First to three takes the 10g pot, including your 5g stake.
+- **Cockfighting** offers free practice or a 5g entry for a 10g pot. Counter Eggbert’s move before time runs out. Dodge beats Peck, Flap beats Dodge and Peck beats Flap. Identical moves tie and score nothing. An incorrect counter or timeout gives Eggbert one point. Each point shortens the next window by 0.25 seconds, from 2.8 to 1.8 seconds. The next clash starts automatically. First to three points wins.
 - **1v1 fights** cost 15 energy and 5 health. Win a single sword bout against Muddy Ned, Flint or Lady Knuckles for 5g, 15g or 40g profit respectively. Lose and the opponent keeps your stake.
 
 ### Energy ales
