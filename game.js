@@ -34,7 +34,7 @@ function page(render,home=false){
 }
 function title(){
  page(()=>`<div class="home">
- <h1><img src="art/title.webp" alt="The Grand Tourney"><i></i><i></i><i></i></h1>
+ <h1><img fetchpriority="high" src="art/title.webp" alt="The Grand Tourney"><i></i><i></i><i></i></h1>
  <nav>${btn(glyph('play')+(s?'Continue':'Start Career'),s?()=>hub():createHero,'red')}
  ${btn(glyph('cup')+'Hall of Fame',hall)}</nav></div>`,true)
 }
@@ -42,7 +42,7 @@ function start(hero,talent){
  s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
  stats:sports.map(()=>({skill:0,item:0,rank:0,won:false}))}
  s.stats[talent].skill=1
- hub('Pick a league. Finish top two with 4 wins, including trials in 2 towns, for County promotion.')
+ hub('Reach County with a top-two finish and 4 wins, including trials in 2 towns.')
 }
 const age=()=>16+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).length
 const cap=x=>Math.min(100,Math.max(0,x))
@@ -77,13 +77,15 @@ function hub(msg=''){
  ${btn('Menu',title,'midnight')}</div>
  ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
  ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
- ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red'):''}
+ ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
  ${msg?'<div class="note">'+msg+'</div>':''}
- <div class="grid shortcuts">${btn('Rest',rest,'red')}${btn('Village',village)}${btn('Rivals',league)}${btn('Times'+(s.world.unread?' ✦':''),()=>newspaper())}${btn('Social life',social)}${btn('Scrapbook',()=>scrapbook())}</div>
- <div class="grid offices">${btn('My leagues',leagueOffice,'midnight')}${btn('Fame & fortune',()=>estate())}</div></div>
+ <div class="grid shortcuts">
+ ${btn(emblem(0)+'Rest',rest)}${btn(emblem(1)+'Village',village)}${btn(emblem(2)+'Rivals',league)}
+ ${btn(emblem(3)+'Times'+(s.world.unread?' ✦':''),()=>newspaper())}${btn(emblem(4)+'Social life',social)}${btn(emblem(5)+'Scrapbook',()=>scrapbook())}</div>
+ <div class="grid offices">${btn(emblem(6)+'My leagues',leagueOffice,'midnight')}${btn(emblem(7)+'Fame & fortune',()=>estate(),'midnight')}</div></div>
  <div class="stack entries">
  ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'midnight')}
- ${sports.map((name,i)=>btn(`${tile(i)}<span>${name}<small>${leagueLabel(s.stats[i])}</small></span><b>›</b>`,()=>sport(i),'discipline')).join('')}
+ ${sports.map((name,i)=>btn(`${scene(i)}<span>${name}<small>${leagueLabel(s.stats[i])}</small></span>`,()=>sport(i),'discipline')).join('')}
  </div></div>`)
 }
 function rest(){
@@ -102,6 +104,9 @@ function retire(){
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
 const bonus=a=>a.skill*3+a.item*4+(s.joy>=70?3:0)
+function pips(value,max){
+ return `<span class="pips">${Array.from({length:max},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')}${value}/${max}</span>`
+}
 function sport(i,msg='',trial=false){
  const a=s.stats[i],price=25*(a.item+1),event=eventRules(i,trial)
  const {rival,final,energy,health,loss,prize,target,name}=event
@@ -114,28 +119,32 @@ function sport(i,msg='',trial=false){
  }
  const l=a.league,n=l.games.length
  const seal=freshSeals(a).includes(venue())?'Already earned here this season':a.road.seals.includes(venue())?'Renew this seal for the finals':'New town seal available'
- page(()=>header()+`<div class="feature">${tile(i)}<div><h2>${sports[i]}</h2><h3>${tiers[a.rank]} ${a.won?'♛':''} · ${nextGoal(a)}</h3></div></div>
- <div class="stack">
- ${btn('<span class="row">League table · '+l.rows[0].pts+' pts<small>'+(n===7?'#'+placeOf(l):'Due week '+(5+n))+' ›</small></span>',()=>division(i,false,trial),'midnight')}
- ${btn('Licence card · '+(technique?technique[0]:a.careerWins>=2?'Pick a technique':'View goals'),()=>licenceCard(i,trial),'midnight')}
+ page(()=>header()+`${sportHeading(i,sports[i],tiers[a.rank] + (a.won?' ♛':'')+' · '+nextGoal(a))}
+ <div class="preparation"><div class="stack">
  ${final||!eligible(a)?'':'<div class="grid">'+btn('Open',()=>sport(i),'mode '+(!trial?'red':''))+btn('Town trial',()=>sport(i,'',true),'mode '+(trial?'red':''))+'</div>'}
  ${eligible(a)?`<div class="matchbill">
  <h3>${name}</h3>
  ${final?`<p>Both events · Average the two scores, then add your bonus. Score at least ${event.minimum} raw in each.</p>`:trial?`<p>${trialNames[i]} · ${seal}</p>`:'<p>Win for licence progress. Enter a town trial to earn a seal too.</p>'}
  ${trial||final?'<small>'+trialTips[i]+'</small>':''}
- <div class="row player">${portrait(rival)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
- <strong>Beat ${target} · +${bonus(a)} bonus · Win ${prize}g</strong><br>
+ <div class="row player challenger">${portrait(rival)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
+ <div class="payout"><span>Beat ${target}</span><span>+${bonus(a)} bonus</span><span>${glyph('coin')}${prize}g</span></div>
  <small>Health cost · ${health} on a win, ${loss} on a loss</small>
  </div>`:''}
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${eligible(a)?btn('Compete · '+energy+' energy',compete,'red'):'<div class="note">'+(promotes(a)?'County promotion secured.':qualified(a)?'Your final is in week 12.':'Fixtures complete. Check the table and licence goals.')+'</div>'+btn('View calendar',calendar)}
  ${!eligible(a)||final?'<div class="grid">'+btn('Practice sport',()=>practice(false))+btn('Practice trial',()=>practice(true))+'</div>':btn('Practice · '+(trial?trialNames[i]:sports[i]),()=>practice(trial))}
+ </div><div class="stack kit">
+ ${btn('<span class="row">League table · '+l.rows[0].pts+' pts<small>'+(n===7?'#'+placeOf(l):'Due week '+(5+n))+' ›</small></span>',()=>division(i,false,trial),'midnight')}
+ ${btn('Licence card · '+(technique?technique[0]:a.careerWins>=2?'Pick a technique':'View goals'),()=>licenceCard(i,trial),'midnight')}
  <div class="grid">${btn('Back',()=>hub())}${btn('Leaderboard',()=>board(i))}</div>
- <small>Skill ${a.skill}/5 · ${gear[i]} ${a.item}/3 · +3 per skill, +4 per gear level, +3 for 70+ joy.<br>${gear[i]} · ${effects[i]}</small>
+ <div class="skills">
+ <div class="row"><span>Skill</span>${pips(a.skill,5)}</div>
+ <div class="row"><span>${gear[i]}</span>${pips(a.item,3)}</div>
+ <small>+3 per skill, +4 per gear level, +3 for 70+ joy.<br>${gear[i]} · ${effects[i]}</small></div>
  ${i===1||i===4?'<small class="player">Mount · '+escapeText(mount(i)?.name||'Loan horse')+'</small>':''}
  ${a.skill<5?btn('Train · 15 energy',()=>train(i,again)):''}
  ${a.item<3?btn('Upgrade '+gear[i]+' · '+price+'g',()=>upgrade(i,again)):''}
- </div>`)
+ </div></div>`)
 }
 function finish(i,points,rounds=[],trial=false,firstLeg=null){
  const a=s.stats[i],event=eventRules(i,trial)
@@ -157,6 +166,6 @@ function finish(i,points,rounds=[],trial=false,firstLeg=null){
  const msg=win?awardVictory(i,event):draw?'Draw · One league point.':low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
  recordMatch(i,entry)
  beep(win?880:150)
- if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame')
+ if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame',rival)
 }
 title()

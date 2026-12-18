@@ -2,6 +2,19 @@
 function tile(n){
  return `<span aria-hidden="true" class="tile" style="--x:${n%4*100/3}%;--y:${Math.floor(n/4)*50}%"></span>`
 }
+// Faces and emblems each use a 4 × 4 sheet.
+function atlasCell(n){
+ return '--col:'+n%4*100/3+'%;--row:'+Math.floor(n/4)*100/3+'%'
+}
+function emblem(n){
+ return `<span class="emblem" aria-hidden="true" style="${atlasCell(n)}"></span>`
+}
+function scene(i){
+ return `<span class="scene scene-${i}" aria-hidden="true"></span>`
+}
+function sportHeading(i,title,subtitle){
+ return `<div class="feature illustrated">${scene(i)}<div><h2>${title}</h2><h3>${subtitle}</h3></div></div>`
+}
 const glyphs={
  play:'..gg..........|..gygg........|..gyyygg......|..gyyyyygg....|..gyyyyyyygg..|..gyyyyyyyyygg|..gyyyyyyyyygo|..gyyyyyyyoo..|..gyyyyyoo....|..gyyyoo......|..gyoo........|..oo..........',
  cup:'.gggggggggggg.|..gyyyyyyyyo..|gggygyyyyyyogg|g.oygyyyyyyo.g|g.oygyyyyyyo.g|o.oyyyyyyyyo.o|.oooyyyyyyooo.|....oyyyyo....|.....oyyo.....|......gy......|.....ogyo.....|....gyyyyo....|...oooooobo...|..bbbbbbbbbb..|..boyyyyyyob..|..bbbbbbbbbb..',

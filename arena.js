@@ -1,12 +1,19 @@
 const effects=['Reduces wind drift','Steadies your aim','Adds strike damage','Improves edge tolerance','Reduces sprint fatigue']
-function results(i,entry,msg){
+function results(i,entry,msg,opponent){
  const a=s.stats[i]
- page(()=>`<div class="feature">${tile(entry.win?5:i)}<div><h3>${sports[i]} · ${entry.name}</h3>
- <small>Against ${entry.rival}</small><h2>${entry.win?'Victory!':entry.draw?'Draw':'Defeat'}</h2></div></div>
- <div class="row player"><span>${escapeText(s.hero.name)}</span><span>${entry.score} vs ${entry.target}</span></div>
- <hr><p>${entry.rounds.join(' · ')}</p>
- ${!entry.final?'<p>League · #'+placeOf(a.league)+' · '+a.league.rows[0].pts+' pts</p>':''}
- <small>Personal best · ${a.best}</small><div class="note">${msg}</div>
+ const outcome=entry.win?'Victory!':entry.draw?'Draw':'Defeat'
+ const l=a.league
+ page(()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
+ <div class="result-scene">${scene(i)}${emblem(entry.win?6:entry.draw?8:9)}<h2>${outcome}</h2></div>
+ <h3>${sports[i]} · ${entry.name}</h3>
+ <div class="scoreline player">
+ <div>${portrait(s.hero)}${escapeText(s.hero.name)}</div>
+ <strong>${entry.score} <small>vs</small> ${entry.target}</strong>
+ <div>${portrait(opponent)}${entry.rival}</div>
+ </div>
+ <div class="rounds">${entry.rounds.map(round=>'<span>'+round+'</span>').join('')}</div>
+ <div class="payout">${!entry.final?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
+ <div class="note">${msg}</div></div>
  <div class="stack">${btn('Continue',()=>hub(),'red')}${btn('Leaderboard',()=>board(i))}</div>`)
  if(entry.win){
   const panel=main.firstChild
@@ -30,7 +37,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
- page(()=>`<div class="brief"><div class="row"><h2>${trial?trialNames[i]:sports[i]}</h2><small>${practice?'Practice':tiers[a.rank]}</small></div>
+ page(()=>`<div class="brief"><div class="row">${tile(i)}<h2>${trial?trialNames[i]:sports[i]}</h2><small>${practice?'Practice':tiers[a.rank]}</small></div>
  <p>${trial?trialTips[i]:tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
  <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>sport(i,'',trial)):''}</div>`)
@@ -58,6 +65,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
   done=false;elapsed=0;last=performance.now()
   canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
   document.querySelector('#round').textContent=(shootout?'Shootout':i===4?'Steeplechase':'Round '+(turn+1)+'/3')+' · '+(practice?'No cost':'Beat '+target+' · Bonus +'+extra)
+  readout.classList.remove('round-end')
   buttons('');status('')
   if(trial){
    document.querySelector('#round').textContent=final?'Final · First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus +'+extra
@@ -72,6 +80,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
   scores.push(points);turn++
   beep(points>=60?740:185)
   status(message+' · '+points+' pts')
+  readout.classList.add('round-end')
   if(trial){
    const summary=trialNames[i]+' '+points
    buttons(btn('Results',()=>{
@@ -156,9 +165,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
     line(tx,cy,tx+d*17,161,brown,4)
     line(tx-1,cy,tx+d*17-1,160,'#e29854')
    }
-   disc(tx+3,cy+2,33,ink);disc(tx+3,cy+2,32,brown)
-   ;[ink,'#da8637',white,red,white,red,ink,gold].forEach((v,j)=>disc(tx,cy,[33,32,30,24,18,12,6,5][j],v))
-   disc(tx,cy,1.5,ink)
+   art.targetFace(tx,cy,33)
    label((tx-origin)/10+' m',tx,26)
    label(axe?(heavy?'Heavy · slow spin':'Light · fast spin'):'Wind '+(wind>0?'→ ':'← ')+Math.round(Math.abs(wind)),68,26)
    const p=drag||shot
@@ -199,6 +206,10 @@ function play(i,practice=false,trial=false,firstLeg=null){
    flight+=dt
    let q=path(p,flight)
    if(q.x>=tx)q=path(p,flight-dt+dt*(tx-prev.x)/(q.x-prev.x))
+   for(let n=1;n<6;n++){
+    const prev=path(p,Math.max(0,flight-n*.016))
+    disc(prev.x,prev.y,(6-n)*.35,'#fff4a9af')
+   }
    weapon(q.x,q.y,q.angle)
    status('In flight…')
    if(q.x>=tx-.02||q.y>161||flight>2.5){
@@ -255,6 +266,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
     line(x+42,aim-after*30,x+62,aim+after*75,gold,4)
     for(let n=0;n<12;n++)rect(x+61+after*65*Math.cos(n*7),aim+after*60*Math.sin(n*7)+after*after*68,3,2,n%2?white:gold)
    }
+   art.sparks(x+61,aim,after*2.7)
    status(strike!==null?'Lance set!':travel>.82?'Strike now!':'Choose '+names[zone]+' · Strike in the green')
    if(after>.72)end(points,points>68?'Unhorsed!':points>=40?'Lance shattered':'Glancing pass')
   }
@@ -300,6 +312,7 @@ function play(i,practice=false,trial=false,firstLeg=null){
    sword(x+13,127,1,attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37+Math.sin(t*4)*.05,false)
    sword(r-13,127,-1,threat?1.32:.32+Math.sin(t*4+1)*.05,threat)
    if(attack&&flash==='Block')crest(x+14,123,coat)
+   if(attack&&['Counter','Attack','Block'].includes(flash))art.sparks(x+42,115,1-(swing-t)*4)
    status(phase+' · '+(attack?flash+' · ':'')+'Health '+Math.max(0,hp)+' · Stamina '+Math.floor(energy))
    if(enemy<=0||hp<=0)end(enemy<=0?100:0,enemy<=0?'Bout won':'Bout lost')
   }
