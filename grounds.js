@@ -34,26 +34,6 @@ function weeklyGames(){
  ${chooseSport(leagueLabel,i=>sport(i))}
  ${btn('My leagues',leagueOffice,'midnight')}`)
 }
-function training(){
- groundsSection('Training',()=>`
- <div>Gain a skill point for 15 energy and one week, or practise either event for free.</div>
- ${chooseSport(a=>'Skill '+a.skill+'/5'+(a.skill===5?' · Mastered':' · +'+a.skill*3+' bonus'),i=>trainingSport(i))}`)
-}
-function trainingSport(i,msg=''){
- const a=s.stats[i],again=text=>trainingSport(i,text)
- const practise=trial=>play(i,true,trial,null,{onPractice:again})
- page(()=>header()+sportHeading(i,sports[i],'Training · Skill '+a.skill+'/5')+`
- <div class="stack drills">
- <div class="row">Skill ${pips(a.skill,5)}</div>
- <div>+3 per skill point · +${a.skill*3} now</div>
- ${msg?'<div class="note">'+msg+'</div>':''}
- ${a.skill===5?'<div class="note">Fully trained.</div>':btn('Train · 15 energy · 1 week',()=>train(i,again),'red')}
- ${week()===cupWeek()&&a.skill<5?'<small>Training this week skips the tournament.</small>':''}
- ${aleButton(()=>again())}
- <h3>Free practice</h3>
- ${btn(sports[i],()=>practise(false))}${btn(trialNames[i],()=>practise(true))}
- <div class="grid">${btn('Back',training)}${btn('Grounds',()=>hub(),'midnight')}</div></div>`)
-}
 function tournaments(){
  const finals=championship(),due=cupOpen()?dueGames():[]
  groundsSection('Monthly big tournament',()=>`

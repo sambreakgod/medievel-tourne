@@ -169,10 +169,5 @@ function horseDetail(id,msg=''){
   s.gold-=5;h.fed=true;save();back()
  })}
  <small>Speed, stamina and jump aid racing. Temper steadies a lance. Training costs 10 energy and one week.</small>
- <div class="grid">${abilities.map((v,j)=>btn(v+' '+h.stats[j]+'/5',()=>{
-  if(h.stats[j]>=5)return back('Fully trained.')
-  if(s.energy<10)return back('Rest first.')
-  s.energy-=10;h.stats[j]++
-  if(!advance())back(v+' improved!')
- })).join('')}</div>`}</div>`)
+ <div class="grid">${abilities.map((v,j)=>btn(v+' '+h.stats[j]+'/5',()=>horseLesson(id,j),'',h.stats[j]>=5)).join('')}</div>`}</div>`)
 }

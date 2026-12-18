@@ -68,6 +68,7 @@ function header(showReminder=true){
 function hub(msg=''){
  s.hero??=defaultHero()
  s.ales??=[1,0,0]
+ for(const a of s.stats)a.drills??=[]
  initWorld()
  initEstate()
  initSocial()
@@ -101,7 +102,7 @@ function retire(){
  list.unshift({book:s.social.book,summary:`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`})
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
-const bonus=a=>a.skill*3+a.item*4+(s.joy>=70?3:0)
+const bonus=a=>skillPoints(a)+a.item*4+(s.joy>=70?3:0)
 function pips(value,max){
  return `<span class="pips">${Array.from({length:max},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')}${value}/${max}</span>`
 }
@@ -137,11 +138,11 @@ function sport(i,msg='',trial=false){
  ${btn('Licence card · '+(technique?technique[0]:a.careerWins>=2?'Pick a technique':'View goals'),()=>licenceCard(i,trial),'midnight')}
  <div class="grid">${btn('Back',()=>hub())}${btn('Leaderboard',()=>board(i))}</div>
  <div class="skills">
- <div class="row"><span>Skill</span>${pips(a.skill,5)}</div>
+ <div class="row"><span>Training</span><span>${cleared(a)}/20 · +${skillPoints(a)} pts</span></div>
  <div class="row"><span>${gear[i]}</span>${pips(a.item,3)}</div>
- <small>+3 per skill, +4 per gear level, +3 for 70+ joy.<br>${gear[i]} · ${effects[i]}</small></div>
+ <small>Up to +15 from training, +4 per gear level, +3 for 70+ joy.<br>${gear[i]} · ${effects[i]}</small></div>
  ${i===1||i===4?'<small class="player">Mount · '+escapeText(mount(i)?.name||'Loan horse')+'</small>':''}
- ${a.skill<5?btn('Train · 15 energy',()=>train(i,again)):''}
+ ${btn('Training · '+totalStars(a)+'/60 stars',()=>trainingSport(i,undefined,'',()=>again()))}
  ${a.item<3?btn('Upgrade '+gear[i]+' · '+price+'g',()=>upgrade(i,again)):''}
  </div></div>`)
 }

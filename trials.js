@@ -1,9 +1,9 @@
 // Trials share the arena clock, pause between attempts and report one raw
 // score. The career layer charges once, after the last leg of a final.
-function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
+function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,assist}){
  const {rect,disc,line,poly,field,meter,label,knight,shield,sword,ink,white,red,gold,green,blue}=art
- const view=chaseView(c,art,coat,i),rank=s.stats[i].rank
- const count=[8,6,3,4,8][i]
+ const view=chaseView(c,art,coat,i),rank=drill?drill.difficulty*4:s.stats[i].rank
+ const count=drill?.count||[8,6,3,4,8][i]
  let active=false,clock=0,round=0,total=0,delay=0,feedback=''
  const keys=(names,act)=>'<div class="row">'+names.map((name,j)=>btn(name,()=>{if(active&&!delay)act(j)})).join('')+'</div>'
  const grade=(pts,message)=>{
@@ -20,7 +20,8 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
  }
  function range(){
   const lane=(roll(3)+round)%3,x=116+lane*80,y=66+roll(3)*28
-  const radius=23-rank+(tech===1?5:0),time=1.6-rank*.23+(tech===0?.3:0)
+  const radius=(drill?26-3.4*rank:23-rank)+4*assist+(tech===1?5:0)
+  const time=(drill?drill.time:1.6-rank*.23)+(tech===0?.3:0)
   let aimed=[160,80],shot=false
   canvas.onpointerdown=e=>{
    if(!active||delay)return
@@ -51,7 +52,8 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
  }
  function rings(){
   const u=roll(2),x=(round%2?195:103)+roll(26),y=58+u*41
-  const time=2.3-rank*.29+(tech===0?.35:0),radius=19-rank*2+(tech===1?5:0)
+  const time=(drill?drill.time:2.3-rank*.29)+(tech===0?.35:0)
+  const radius=(drill?22-3*rank:19-rank*2)+4*assist+(tech===1?5:0)
   let aim=[160,99]
   function steer(e){
    if(active&&!delay)aim=point(e)
@@ -74,13 +76,15 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
    for(let k=1;k<=4;k++)line(171+(aim[0]-171)*k/6,155+(aim[1]-155)*k/6,175+(aim[0]-171)*k/6,155+(aim[1]-155)*k/6,red,3)
    const d=Math.hypot(aim[0]-X,aim[1]-Y)
    disc(...aim,5,ink);disc(...aim,3,d<=radius*z?green:gold)
-   if(f>=1)grade(d<=radius?100:d<=radius+6?50:0,d<=radius?'Threaded':'Off centre')
+   const precision=100-40*Math.max(0,d/radius-.25)
+   if(f>=1)grade(d<=radius?(drill?precision:100):d<=radius+6?50:0,d<=radius?'Threaded':'Off centre')
    return [1-f,'Drag and hold the green tip inside']
   }
  }
  function parry(){
-  const names=['Left','High','Right'],pattern=Array.from({length:3+round+(rank>=2?1:0)},()=>roll(3))
-  const pace=.85-rank*.09+(tech===0?.18:0),watch=pattern.length*pace
+  const names=['Left','High','Right'],pattern=Array.from({length:round+(drill?2+Math.floor(drill.difficulty*3):3+(rank>=2?1:0))},()=>roll(3))
+  const pace=(drill?.96-rank*.12:.85-rank*.09)+(tech===0?.18:0),watch=pattern.length*pace
+  const replyTime=pattern.length*(1.55+.3*assist-(drill?.22*rank:0))
   let index=0,hits=0,reply=-1,flash=0,sounded=-1
   function answer(n){
    if(clock<watch||index>=pattern.length)return
@@ -103,18 +107,18 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
    c.save();c.translate(109+angle*26,119);c.scale(1.8,1.8);sword(0,0,1,angle,false);c.restore()
    view.back(76,151,1.15,t,angle*.13)
    label(showing?(raised?names[d]:'·'):'Your turn',160,49)
-   if(!showing&&t>watch+pattern.length*1.55)grade(100*hits/pattern.length,'Time up')
-   return [showing?1-t/watch:1-(t-watch)/(pattern.length*1.55),showing?'Watch · '+(k+1)+' / '+pattern.length:'Repeat · '+index+' / '+pattern.length]
+   if(!showing&&t>watch+replyTime)grade(100*hits/pattern.length,'Time up')
+   return [showing?1-t/watch:1-(t-watch)/(replyTime),showing?'Watch · '+(k+1)+' / '+pattern.length:'Repeat · '+index+' / '+pattern.length]
   }
  }
  function timber(){
-  const x=130+roll(110),goal=45+roll(40),zone=15-rank*2+(tech===0?5:0)
+  const x=130+roll(110),goal=45+roll(40),zone=15-rank*2+3*assist+(tech===0?5:0)
   let locked=null,lockTime=0,power=0,blade=160
   if(active)buttons(btn('Lock aim',()=>{
    if(delay)return
    if(locked===null){locked=blade;lockTime=clock;controls.firstChild.textContent='Chop!'}
    else{
-    const error=Math.max(0,Math.abs(locked-x)-9)+Math.max(0,Math.abs(power-goal)-zone)
+    const error=Math.max(0,Math.abs(locked-x)-9-3*assist)+Math.max(0,Math.abs(power-goal)-zone)
     grade(100-2.6*error,error?'Off the mark':'Clean split')
    }
   },'red'))
@@ -125,7 +129,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
    poly('#733b27',[85,108,250,108,277,139,266,157,80,157,66,134])
    poly('#dc9145',[85,108,250,108,277,135,66,135])
    for(let n=0;n<7;n++)line(89+25*n,139,90+25*n,153,'#49212b',3)
-   line(x,109,x,135,ink,22);line(x,109,x,135,gold,18)
+   line(x,109,x,135,ink,22+6*assist);line(x,109,x,135,gold,18+6*assist)
    for(let n=0;n<11;n++){
     const q=84+n*16
     line(q,140,q+6,146,'#b16032',2)
@@ -151,14 +155,15 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
  function slalom(){
   const lanes=['Left','Centre','Right']
   const lane=(Math.round(desired)+2+roll(2))%3
-  const time=1.95-.24*rank
+  const time=drill?drill.time:1.95-.24*rank
+  let arrived=null
   if(active)buttons(keys(lanes,n=>{
    desired=n-1
    controls.querySelectorAll('button').forEach((b,j)=>b.classList.toggle('chosen',j===n))
   }))
   return (t,dt)=>{
    const f=Math.min(1,t/time),z=f*f
-   const step=dt*(tech===0?6:4.5)
+   const step=dt*((tech===0?6:4.5)+assist*1.6)
    position+=Math.sign(desired-position)*Math.min(step,Math.abs(desired-position))
    view.course(t,round+f)
    const Y=108+59*z
@@ -182,9 +187,12 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
    }
    const miss=Math.abs(lane-1-position)>.36,rescue=miss&&tech===1&&!used
    view.rider(160+83*position,164-(rescue&&f>.8?22:0),t,(desired-position)*.16,active)
+   if(!miss)arrived??=f
+   else arrived=null
    if(f>=1&&!delay){
     if(rescue)used=true
-    grade(miss&&!rescue?0:100,rescue?'Leapt clear':miss?'Hit the hay':'Clear')
+    const score=drill&&arrived!==null?100-Math.max(0,arrived-.7)*100:100
+    grade(miss&&!rescue?0:score,rescue?'Leapt clear':miss?'Hit the hay':'Clear')
    }
    label(lanes[lane],160+(lane-1)*85,64,gold)
    return [1-f,'Gold gate · '+lanes[lane]]
@@ -193,7 +201,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art}){
  let position=0,desired=0,used=false
  const make=[range,rings,parry,timber,slalom][i]
  let draw=make()
- buttons(btn('Begin trial',()=>{if(!active){active=true;buttons('');draw=make()}},'red'))
+ buttons(btn(drill?'Begin drill':'Begin trial',()=>{if(!active){active=true;buttons('');draw=make()}},'red'))
  return (t,dt)=>{
   if(delay){
    delay=Math.max(0,delay-dt)
