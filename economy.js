@@ -17,7 +17,7 @@ function initEstate(){
 }
 const standing=()=>thresholds.filter(n=>s.estate.fame>=n).length-1
 const socialTitle=()=>crowns()===5?'Grand Champion':titles[standing()]
-const expenses=()=>upkeep[s.home]+(s.estate.staff?3:0)
+const expenses=()=>householdCost()+upkeep[s.home]+(s.estate.staff?3:0)
 const payment=()=>s.estate.contract?sponsors[s.estate.contract.id].pay:0
 const recovery=()=>30+s.home*10+(s.estate.bed?10:0)
 function endContract(success){
@@ -66,6 +66,7 @@ function estate(msg=''){
  <p>Wins earn 5 fame, or 12 in a final. Win all five crowns to become Grand Champion.</p>
  <div class="steps">${titles.map((t,j)=>'<small class="'+(j<=standing()?'earned':'')+'">'+t+' · '+thresholds[j]+'</small>').join('')}</div>
  <h3>${homes[s.home]} · Weekly accounts</h3>
+ <small>Family share · ${householdCost()}g per week</small>
  <p>Sponsor +${payment()}g · Upkeep −${expenses()}g</p>
  ${e.contract?'<p>'+sponsors[e.contract.id].name+' · '+(e.contract.legacy?'Lifetime':e.contract.wins+'/'+sponsors[e.contract.id].target+' wins · '+e.contract.left+' weeks left')+'</p>':''}
  ${msg?'<p class="note">'+msg+'</p>':''}

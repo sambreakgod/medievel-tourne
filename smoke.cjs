@@ -112,6 +112,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  // Reopen a legacy save, then exercise the final with deterministic match scores.
  await p.evaluate(()=>{
   start(defaultHero(),0)
+  delete s.social
   delete s.world
   delete s.hero
   s.week=10
@@ -198,6 +199,37 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
  assert.ok((await current()).estate.horses.every(h=>h.retired))
  assert.equal(await p.evaluate(()=>mount(4)),null)
  assert.ok((await current()).gold>=0)
+ // Start a fresh family and test the adult gate, weekly choices and archive.
+ await p.evaluate(()=>{start(defaultHero(),0);s.gold=400;hub()})
+ await tap('Social life');await tap('Ada')
+ assert.equal(await p.getByText(/Dating opens/).count(),1)
+ await tap('Hunting trip');await tap('Hunting trip')
+ assert.equal((await current()).friends,1)
+ await tap('Give a gift');await tap('Give a gift')
+ assert.equal((await current()).gold,390)
+ await p.evaluate(()=>{while(age()<18)advance();hub()})
+ await tap('Social life');await tap('Ada');await tap('Ask on a date')
+ await tap('Go on a date');await tap('Go on a date')
+ await tap('Plan wedding');await tap('Oak grove')
+ const wedding=(await current()).social.wedding
+ assert.equal(await p.evaluate(()=>householdCost()),2)
+ await p.evaluate(()=>{for(let j=0;j<3;j++)advance();contact(3)})
+ await tap('Grow your family');await p.fill('#childName','Ash');await tap('Adopt')
+ assert.equal(await p.evaluate(()=>householdCost()),4)
+ await p.evaluate(()=>{while(!anniversaryDue()&&s.week<60)advance();hub()})
+ assert.equal((await current()).week,wedding+12)
+ await tap('Your anniversary');await tap('Book a feast')
+ assert.equal((await current()).week,wedding+12)
+ await p.evaluate(()=>{for(let n=0;n<13;n++)advance();hub()})
+ await tap('Make amends with');await tap('Make amends ·')
+ assert.equal((await current()).social.people[3].upset,false)
+ await p.reload();await tap('Continue');await tap('Social life')
+ assert.match(await p.locator('main').innerText(),/Ash/)
+ await p.evaluate(()=>retire())
+ await p.reload();await tap('Hall of Fame');await tap('View scrapbook')
+ const book=await p.locator('main').innerText()
+ assert.match(book,/Retirement/)
+ assert.match(book,/Ash/)
  assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()

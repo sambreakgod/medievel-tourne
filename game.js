@@ -37,25 +37,30 @@ function start(hero,talent){
 }
 const age=()=>16+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).length
 const cap=x=>Math.min(100,Math.max(0,x))
-function save(){localStorage.tourney=JSON.stringify(s)}
+function save(){honours();localStorage.tourney=JSON.stringify(s)}
 function advance(match){
+ familyWeek(match)
+ honours()
  s.week++;s.joy=cap(s.joy-2+s.home+(s.estate.staff?3:0))
  settleWeek(match)
  if(age()>=40){retire();return true}
  weeklyWorld(match)
  save();return false
 }
-function header(){
+function header(showReminder=true){
  return `<div class="row"><span>Age ${age()} · Week ${s.week%12+1}</span><span>♛ ${crowns()}/5 &nbsp; ${s.gold}g</span></div><hr>
- <div class="row">${['energy','health','joy'].map((a,i)=>`<div style="width:32%">${['Energy','Health','Joy'][i]} ${s[a]}<meter max="100" value="${s[a]}"></meter></div>`).join('')}</div><hr>`
+ <div class="row">${['energy','health','joy'].map((a,i)=>`<div style="width:32%">${['Energy','Health','Joy'][i]} ${s[a]}<meter max="100" value="${s[a]}"></meter></div>`).join('')}</div><hr>${showReminder&&anniversaryDue()?btn('Your anniversary · Decide this week',anniversary,'red event'):''}`
 }
 function hub(msg=''){
  s.hero??=defaultHero()
  initWorld()
  initEstate()
+ initSocial()
  save()
  page(()=>header()+`<div class="row player">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title)}</div><hr>
+ <div class="grid personal">${btn('Social life',social)}${btn('Scrapbook',()=>scrapbook())}</div>
+ ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner),'event'):''}
  ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
  ${btn('<span class="row">'+eventName()+'<small>Calendar ›</small></span>',calendar,'event')}
  ${s.world.pending?btn('✦ Letter · '+encounters[s.world.pending.index][0],letter,'red event'):''}
@@ -68,11 +73,13 @@ function rest(){
 }
 function hall(){
  const list=JSON.parse(localStorage.hall||'[]')
- page(()=>'<h2>Hall of Fame</h2>'+(list.map(t=>`<p class="player">${escapeText(t)}</p>`).join('')||'<p>Win the King’s Tournament in all five sports to become Grand Champion. Retired careers appear here.</p>')+btn('Back',title))
+ page(()=>'<h2>Hall of Fame</h2>'+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
+ `<p class="player">${escapeText(t.summary)}</p>${btn('View scrapbook',()=>scrapbook(t.book,hall))}<hr>`).join('')||'<p>Win the King’s Tournament in all five sports to become Grand Champion. Retired careers appear here.</p>')+btn('Back',title))
 }
 function retire(){
  const list=JSON.parse(localStorage.hall||'[]')
- list.unshift(`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`)
+ remember('retirement','Retirement','Age '+age()+' · '+socialTitle()+' · '+crowns()+' crowns')
+ list.unshift({book:s.social.book,summary:`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`})
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
 const bonus=a=>a.skill*3+a.item*4+(s.joy>=70?3:0)
@@ -112,6 +119,7 @@ function finish(i,points,rounds=[]){
  }
  if(win&&a.rank<3)msg+=' '+tiers[++a.rank]+' licence earned!'
  else if(win&&finalWeek()){a.won=true;msg+=crowns()===5?' Grand Champion!':' Royal crown won!'}
+ recordMatch(i,entry)
  beep(win?880:150)
  if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame')
 }

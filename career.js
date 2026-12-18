@@ -86,7 +86,7 @@ function village(){
  const places=['Training grounds','Blacksmith','Tavern','Stables',homes[s.home]]
  page(()=>header()+`<h2>${towns[s.hero.town]} Village</h2>
  <div class="grid places">${places.map((name,i)=>btn(building(i)+name,()=>visit(i))).join('')}
- ${btn('Return to grounds',()=>hub(),'red')}</div>`)
+ ${btn('Return to grounds',()=>hub(),'red')}</div><hr><div class="stack">${btn('Meet villagers',social)}</div>`)
 }
 function train(i,done){
  if(s.energy<15)return done('Rest first. You need 15 energy.')
