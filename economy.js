@@ -55,6 +55,7 @@ function settleWeek(match){
     h.injury=2
     e.notice+=' '+h.name+' needs two weeks of rest.'
    }
+   h.loyalty=cap(horseTraits(h,e.horses.indexOf(h)).loyalty+(match.entry.win?4:1))
    h.fed=false
  }
 }
@@ -123,11 +124,11 @@ const breeds=[
 const abilities=['Speed','Stamina','Jump','Temper']
 function mount(i){
  const h=s.estate.horses[s.estate.mounts[i]]
- return h&&!h.injury&&!h.retired?h:null
+ return readyHorse(h)?h:null
 }
 function horseStats(i){
  const h=mount(i)
- return h?h.stats.map(n=>n+Number(h.fed)):[0,0,0,0]
+ return h?h.stats.map((n,j)=>n+Number(h.fed)+horseBonus(h,j)):[0,0,0,0]
 }
 function horseCard(type,stats){
  const breed=breeds[type]
@@ -138,8 +139,8 @@ function stable(msg=''){
  const e=s.estate
  page('stable',()=>header()+`<div class="feature">${tile(9)}<h2>My horses</h2></div><p>A free loan horse covers empty slots, injuries and retirement. Owned horses retire after 12 seasons.</p>
  ${msg?'<p class="note">'+msg+'</p>':''}
- <div class="stack">${btn('Horse market',()=>market(),'red')}${btn('Back to stables',()=>visit(3))}
- ${e.horses.map((h,id)=>btn(escapeText(h.name)+' · '+(h.retired?'Retired':h.injury?'Injured':breeds[h.type].name)+'<br><small>'+[1,4].filter(i=>mount(i)===h).map(i=>sports[i]).join(' · ')+'</small>',()=>horseDetail(id))).join('')}</div>`)
+ <div class="stack">${btn('Horse market',()=>market(),'red')}${btn('Horse auction',auction)}${btn('Back to stables',()=>visit(3))}
+ ${e.horses.map((h,id)=>btn(escapeText(h.name)+' · '+horseLabel(h)+'<br><small>'+[1,4].filter(i=>mount(i)===h).map(i=>sports[i]).join(' · ')+'</small>',()=>horseDetail(id))).join('')}</div>`)
 }
 function market(msg=''){
  page('market',()=>header()+`<div class="feature">${tile(9)}<h2>Horse market</h2></div><label>Name your horse<input id="horseName" maxlength="18" placeholder="Buttercup"></label>
@@ -147,18 +148,22 @@ function market(msg=''){
  ${breeds.map((b,type)=>'<hr>'+horseCard(type,b.stats)+btn('Buy '+b.name+' · '+b.price+'g',()=>{
   if(s.gold<b.price)return market('Not enough gold.')
   const name=document.querySelector('#horseName').value.trim()||'Buttercup'
-  const id=s.estate.horses.push({name,type,stats:[...b.stats],bought:s.week,injury:0,fed:false})-1
+  const id=addHorse(type,name,[...b.stats])
   s.gold-=b.price;save();horseDetail(id)
  })).join('')}<hr>${btn('Back',()=>stable())}`)
 }
 function horseDetail(id,msg=''){
  const e=s.estate,h=e.horses[id]
  const back=text=>horseDetail(id,text)
+ const {nature,loyalty}=horseTraits(h,id)
  page({place:"stable",mount:h.type},()=>header()+`<h2 class="player">${escapeText(h.name)}</h2>${horseCard(h.type,h.stats)}
- <p>${h.retired?'Retired to pasture':h.injury?'Recovery · '+h.injury+' weeks':144+h.bought-s.week+' weeks until retirement'}</p>
+ <h3>${tempers[nature]} · Loyalty ${loyalty}/100</h3>
+ <small>60 loyalty · +1 ${abilities[[3,0,2][nature]]}. 90 loyalty · +1 stamina.</small>
+ ${h.parents?'<p class="player">'+h.parents.map(j=>escapeText(e.horses[j].name)).join(' × ')+'</p>':''}
+ <p>${h.ready>s.week?horseLabel(h):h.retired?'Retired to pasture':h.injury?'Recovery · '+h.injury+' weeks':144+h.bought-s.week+' weeks until retirement'}</p>
  ${msg?'<p class="note">'+msg+'</p>':''}
  <div class="stack">${btn('Back to horses',()=>stable())}
- ${h.retired||h.injury?'':`
+ ${!readyHorse(h)?'':`
  ${[4,1].map(i=>btn((mount(i)===h?'Release from ':'Assign to ')+sports[i],()=>{
   if(mount(i)===h)delete e.mounts[i];else e.mounts[i]=id
   save();back()
@@ -167,6 +172,8 @@ function horseDetail(id,msg=''){
   if(s.gold<5)return back('Not enough gold.')
   s.gold-=5;h.fed=true;save();back()
  })}
+ <div class="grid">${btn('Groom',()=>horseCare(id),'',h.brush===s.week)}${btn('Mix supper',()=>horseCare(id,true),'',h.fed||h.meal===s.week)}</div>
+ ${btn('Breed horses',()=>breedHorses(id))}
  <small>Speed, stamina and jump aid racing. Temper steadies a lance. Training costs 10 energy and one week.</small>
  <div class="grid">${abilities.map((v,j)=>btn(v+' '+h.stats[j]+'/5',()=>horseLesson(id,j),'',h.stats[j]>=5)).join('')}</div>`}</div>`)
 }

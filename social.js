@@ -66,7 +66,7 @@ function familyWeek(match){
  const f=s.social,p=partner()
  if(match){
   f.people.filter(v=>v.family).forEach(v=>bond(v,1,1,match.entry.win?3:1))
-  f.message=match.entry.win?'Oswin hung your score above the hearth.':'Nell saved you a bowl of stew after the loss.'
+  f.message=match.entry.win?f.people[1].name+' hung your score above the hearth.':'Nell saved you a bowl of stew after the loss.'
  }
  for(const child of f.children){
   child.joy=cap(child.joy-1)
@@ -101,11 +101,11 @@ function social(){
  page('friends',()=>districtHeader(3)+`<div class="activities">
  <div class="crossroads">${btn('Back',()=>hub())}<h2>Social Life</h2>${btn('Scrapbook',()=>scrapbook(f.book,social))}</div>
  <div class="updates" tabindex="0"><p>Family · ${householdCost()}g/week ${family.length?' · '+family.join(' · '):''}</p>
- ${f.message?'<p class="note">'+f.message+'</p>':''}</div>
+ ${f.message?'<p class="note">'+escapeText(f.message)+'</p>':''}</div>
  ${f.people.map((p,i)=>{
   const role=p===partner()?f.wedding===null?'Dating':'Spouse':p.role
   const bond=p.upset?'Upset':p.family?'♥ '+p.affection:p.friendship+' / 100'
-  return btn('<span>'+p.name+'<small>'+role+' · '+bond+'</small></span>',()=>contact(i),'discipline contact')
+  return btn('<span>'+escapeText(p.name)+'<small>'+role+' · '+bond+'</small></span>',()=>contact(i),'discipline contact')
  }).join('')}</div>`)
 }
 function contact(i,msg=''){
@@ -160,7 +160,7 @@ function contact(i,msg=''){
    return 'A family picnic. Even the ants were invited.'
   }))+(f.children.length>=3?'':s.week-last>=4?btn('Grow your family',()=>adopt(i),'red'):'<small>Adoption opens four weeks after marriage or the last adoption.</small>')
  }
- page({place:"garden",hero:p},()=>header()+`<div class="row">${portrait(p)}<span>${p.name} · Age ${age()+p.offset}<br><small>${p.trait} ${p.role.toLowerCase()}</small></span>${btn('Back',social)}</div><hr>
+ page({place:"garden",hero:p},()=>header()+`<div class="row">${portrait(p)}<span>${escapeText(p.name)} · Age ${age()+p.offset}<br><small>${p.trait} ${p.role.toLowerCase()}</small></span>${btn('Back',social)}</div><hr>
  <p>“${p.quote}”</p><small>Enjoys ${p.interest}</small>
  <div class="bonds">${['Friendship','Trust','Affection'].map(k=>`<label>${k} ${p[k.toLowerCase()]}<meter max="100" value="${p[k.toLowerCase()]}"></meter></label>`).join('')}</div>
  ${msg?'<div class="note">'+msg+'</div>':''}

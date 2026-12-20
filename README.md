@@ -164,3 +164,11 @@ Dating is optional and requires both characters to be at least 18, with 40 frien
 Your anniversary falls in your wedding week every season. Spend the week together or pay 100g to celebrate without missing a tournament. Missing it hurts trust and joy. You can make amends on your partner’s profile.
 
 The **Scrapbook** records career and family milestones in browser storage. Open **Hall of Fame** after retirement to read it. Existing saves start with a summary of current progress and keep their friend totals. Previously retired careers retain their original summaries.
+
+## The Living Kingdom
+
+- **Map → Explore on foot** opens the arena or village. Drag the stick, tap a sign or use WASD and the arrow keys. Tap the nearby action or press Enter to interact. The well and herald share a weekly visitor. Look for a sparkle in each district.
+- **Monthly Tournaments → Choose a sport → Knockout** offers a 16-player draw on cup weeks. Each completed round saves automatically. The final averages the main event and trial. Finishing or conceding spends one week, 35 energy and 10 health. You keep the purse for the last round won. The original two-leg cups and season finals are still available.
+- **Village → Blacksmith → Royal forge** lets you craft, equip and repair gear. Competition earns ore and wears the equipped weapon and armour. Permanent upgrades still work when gear wears out. Win a knockout or season championship for a legendary pattern. Display prizes at home in the trophy room.
+- **Stables → My horses** offers a weekly auction, grooming and feeding games, riding lessons and breeding. Unrelated mounts can have a foal. Loyalty improves a temperament-specific ability at 60 and stamina at 90.
+- **My dynasty** lets you coach children from age six. Pass a drill to give your heir a starting skill point, up to three per sport. After retirement, choose **Continue dynasty** on the title screen or in the Hall of Fame. One heir inherits the treasury, property, family colours, trophies and gear. They start at age 16 or older with fresh licences and no crowns.

@@ -13,9 +13,10 @@ function results(i,entry,msg,opponent,replay,returning=false){
  <div>${portrait(ceremony.guest)}${entry.rival}</div>
  </div>
  <div class="rounds">${entry.rounds.map(round=>'<span>'+round+'</span>').join('')}</div>
- <div class="payout">${!entry.final&&!entry.monthly&&!entry.invite&&!entry.challenge?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
+ <div class="payout">${!entry.final&&!entry.monthly&&!entry.invite&&!entry.challenge&&!entry.knockout?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
  <div class="note">${msg}</div></div>
  <div class="stack">${btn('Continue',()=>hub(),'red')}
+ ${entry.knockout?btn('Final bracket',()=>bracket(s.lastDraw,()=>results(i,entry,msg,opponent,replay,true))):''}
  ${entry.win&&replay?btn('Slow-motion replay',()=>watchReplay(replay,()=>results(i,entry,msg,opponent,replay,true))):''}${btn('Leaderboard',()=>board(i))}</div>`)
  if(entry.win&&!returning){
   const panel=main.firstChild
@@ -31,12 +32,12 @@ function results(i,entry,msg,opponent,replay,returning=false){
 function play(i,practice=false,trial=false,firstLeg=null,options={}){
  const {monthly=false,drill,brawl,ticket,onPractice=text=>sport(i,text,trial)}=options
  const a=s.stats[i],level=a.item,extra=bonus(a)
- const event=ticket?guestEvent(i,ticket):monthly?cupRules(i):eventRules(i,trial)
+ const event=options.knockout!=null?knockoutEvent(s.draw):ticket?guestEvent(i,ticket):monthly?cupRules(i):eventRules(i,trial)
  if(!event)return hub('Challenge expired.')
  const target=event.target
  const [speed,endurance,jumping,temper]=horseStats(i)
  const twoLeg=!practice&&!drill&&!brawl&&(event.final||monthly||event.invite),tech=a.technique
- const assist=handling(a),difficulty=drill?.difficulty||0
+ const assist=Math.min(1,handling(a)+gripBonus(a)),difficulty=drill?.difficulty||0
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',
@@ -49,7 +50,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
  const weather=conditions?.weather||'fair'
  const venueInfo=brawl?{place:'match',sport:i,hero:s.hero}:matchday('match',i,fixture?event.rival:null,a.rank,conditions)
  const context={...venueInfo,trial,brawl:!!brawl,breed:mount(i)?.type}
- page(context,()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':ticket?'Guest':monthly?event.name:tiers[a.rank]}</small></div>
+ page(context,()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':ticket?'Guest':monthly||options.knockout!=null?event.name:tiers[a.rank]}</small></div>
  <p>${brawl?'Attack an opening. Block or dodge each strike, then counter. One bout.':trial?trialTips[i]:drill&&i===2?'Attack openings, defend strikes, then counter. Win both bouts with health to spare.':tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
  <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>onPractice('')):''}</div>`)
@@ -133,7 +134,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   let avg=Math.round(scores.slice(0,3).reduce((n,v)=>n+v,0)/Math.min(turn,3))
   if(i===2)avg=wins===2?100:0
   if(shootout)avg=target-extra+(points>=60?1:-1)
-  const tied=!practice&&!twoLeg&&i===0&&!shootout&&turn===3&&avg+extra===target
+  const tied=options.knockout==null&&!practice&&!twoLeg&&i===0&&!shootout&&turn===3&&avg+extra===target
   if(tied){shootout=true;status('Tied! Score 60+ on one last arrow.')}
   buttons(btn(tied?'Shootout':complete?(twoLeg?'Second leg · '+trialNames[i]:'Results'):'Next round',()=>{
    if(tied||!complete)return next()

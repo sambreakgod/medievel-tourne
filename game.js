@@ -26,11 +26,12 @@ window.addEventListener('scroll',()=>{
  document.body.classList.toggle('reading',scrollY>16)
 },{passive:true})
 function page(location,render){
+ leaveWalk?.();leaveWalk=null
  stopProcession()
  cancelAnimationFrame(frame); actions=[]
  const context=typeof location==='string'?{place:location}:location
  const {place}=context,home=place==='title'
- if(place==='estate')context.home=s.home
+ if(place==='estate')context.home??=s.home
  if(place==='village'&&s.estate.fame>=5)context.supporters={coat:s.hero.coat,count:Math.min(5,1+Math.floor(s.estate.fame/20))}
  setSky(context.conditions)
  if(place==='garden'||place==='wedding')context.companion={...s.hero,age:age()}
@@ -62,16 +63,20 @@ function page(location,render){
 function title(){
  page('title',()=>`<div class="home">
  <h1><img fetchpriority="high" src="art/title.webp" alt="The Grand Tourney"></h1>
- <nav>${btn(glyph('play')+(s?'Continue':'Start Career'),s?()=>hub():createHero,'red')}
+ <nav>${!s&&JSON.parse(localStorage.hall||'[]')[0]?.legacy?btn('Continue dynasty',succession,'red'):''}
+ ${btn(glyph('play')+(s?'Continue':'Start Career'),s?()=>hub():createHero,'red')}
  ${btn(glyph('cup')+'Hall of Fame',hall)}</nav></div>`)
 }
-function start(hero,talent){
- s={hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
+function freshCareer(hero){
+ return {hero,week:0,gold:30,health:100,energy:100,joy:80,friends:0,home:0,
  stats:sports.map(()=>({skill:0,item:0,rank:0,won:false}))}
+}
+function start(hero,talent){
+ s=freshCareer(hero)
  s.stats[talent].skill=1
  hub('Reach County with a top-two finish and 4 wins, including trials in 2 towns.')
 }
-const age=()=>16+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).length
+const age=()=>(s.startAge||16)+Math.floor(s.week/12), crowns=()=>s.stats.filter(a=>a.won).length
 const cap=x=>Math.min(100,Math.max(0,x))
 function save(){honours();localStorage.tourney=JSON.stringify(s)}
 function advance(match){
@@ -124,6 +129,7 @@ function districtMap(index){
  <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title,'midnight')}</div>
  ${btn('My champion',()=>wardrobe(()=>districtMap(index)),'red')}
+ <div class="grid">${btn('Explore on foot',()=>explore(index===1))}${btn('My dynasty',()=>familyTree())}</div>
  ${invitationOpen()?btn('Champions’ Invitational',invitations):''}
  ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
  ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
@@ -165,7 +171,9 @@ function hub(msg=''){
  initWorld()
  initEstate()
  initSocial()
+ initHouse()
  initCircuit()
+ if(s.draw)return drawPage()
  save()
  page('lists',()=>districtHeader(0)+groundsEvents(msg))
 }
@@ -176,16 +184,16 @@ function rest(){
 }
 function hall(){
  const list=JSON.parse(localStorage.hall||'[]')
- page('honours',()=>`<div class="feature">${tile(5)}<h2>Hall of Fame</h2></div>`+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
+ page('honours',()=>`<div class="feature">${tile(5)}<h2>Hall of Fame</h2></div>`+(!s&&list[0]?.legacy?btn('Continue dynasty',succession,'red'):'')+(list.map(t=>typeof t==='string'?`<p class="player">${escapeText(t)}</p>`:
  `<p class="player">${escapeText(t.summary)}</p>${btn('View scrapbook',()=>scrapbook(t.book,hall))}<hr>`).join('')||'<p>Win the King’s Tournament in all five sports to become Grand Champion. Retired careers appear here.</p>')+btn('Back',title))
 }
 function retire(){
  const list=JSON.parse(localStorage.hall||'[]')
  remember('retirement','Retirement','Age '+age()+' · '+socialTitle()+' · '+crowns()+' crowns')
- list.unshift({book:s.social.book,summary:`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`})
+ list.unshift({legacy:inheritance(),book:s.social.book,summary:`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`})
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
-const bonus=a=>skillPoints(a)+a.item*4+(s.joy>=70?3:0)-(injuryWeeks()?3:0)
+const bonus=a=>skillPoints(a)+a.item*4+craftBonus(a)+(s.joy>=70?3:0)-(injuryWeeks()?3:0)
 function pips(value,max){
  return `<span class="pips">${Array.from({length:max},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')}${value}/${max}</span>`
 }
@@ -222,6 +230,7 @@ function sport(i,msg='',trial=false){
  ${btn('<span class="row">League table · '+l.rows[0].pts+' pts<small>'+(n===7?'#'+placeOf(l):'Due week '+(5+n))+' ›</small></span>',()=>division(i,false,trial),'midnight')}
  ${btn('Licence card · '+(technique?technique[0]:a.careerWins>=2?'Pick a technique':'View goals'),()=>licenceCard(i,trial),'midnight')}
  <div class="grid">${btn('Back',()=>hub())}${btn('Leaderboard',()=>board(i))}</div>
+ ${btn('Royal forge · '+(working(a)?patterns[i][a.pattern]+' · '+a.mods[a.pattern]+' uses':s.forge.ore+' ore'),()=>smithy(i))}
  <div class="skills">
  <div class="row"><span>Training</span><span>${cleared(a)}/20 · +${skillPoints(a)} pts</span></div>
  <div class="row"><span>${gear[i]}</span>${pips(a.item,3)}</div>
@@ -232,6 +241,7 @@ function sport(i,msg='',trial=false){
  </div></div>`)
 }
 function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false,options={}){
+ if(options.knockout!=null)return finishDraw(i,points,rounds,firstLeg,options)
  const {ticket,reply=-1,replay}=options
  const a=s.stats[i],event=ticket?guestEvent(i,ticket):monthly?cupRules(i):eventRules(i,trial)
  if(!event)return hub('That challenge is no longer available.')
@@ -256,8 +266,10 @@ function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false,optio
  s.estate.fame+=fame
  s.gold+=prize;s.energy-=energy;s.health-=win?health:loss;s.joy=cap(s.joy+(win?10+(event.joy||0):-8))
  const msg=win?(monthly||ticket?name+' won!':awardVictory(i,event)):draw?(ticket?'Draw.':'Draw · One league point.'):low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
+ if(win&&(monthly||event.final||event.invite))addTrophy(i,name,!!event.final)
+ const workshop=settleEquipment(i,win&&event.final)
  recordMatch(i,entry)
  beep(win?880:150)
- if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame '+story,rival,replay)
+ if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame '+story+' '+workshop,rival,replay)
 }
 title()

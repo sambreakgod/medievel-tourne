@@ -26,7 +26,7 @@ const districts3D=(()=>{
  }
  function draw(now){
   if(!view||!active||document.hidden||renderer.getContext().isContextLost())return
-  if(!motion.matches||context.place==="match")frame=repaint(draw)
+  if(!motion.matches||context.place==="match"||context.walker)frame=repaint(draw)
   const game=context.place==='match'
   // Keep the fractional deadline on high-refresh displays. Comparing a rounded
   // interval against the last frame can skip every second refresh at 60 Hz.
@@ -357,7 +357,8 @@ const districts3D=(()=>{
    let weapon,bowArm
    const knight=action==='sword'||action==='ride',walking=action==='walk'
    const skin=complexions[identity?.skin]||choose([0xffb676,0xde824d,0x995130])
-   const level=identity?.item,metal=metals[level]??steel,trim=trims[identity?.trim??0]
+   const level=identity?.armour===2?3:identity?.armour===1?2:identity?.item
+   const metal=[null,0x22ae8c,0xffc33d][identity?.armour]??metals[level]??steel,trim=trims[identity?.trim??0]
    const dressed=level!=null
    const torso=batch(parent,0,0,0,(o,t)=>{
     o.position.y=.06*sin(t*3+phase)+(walking?.14*Math.abs(sin(6*t)):0)
@@ -413,7 +414,7 @@ const districts3D=(()=>{
      const hand=batch(torso,-.82,2,0,(o,t)=>o.rotation.x=.42+.98*sin(3.3*t+phase))
      ball(hand,steel,0,.12,.61,.31)
      weapon=hand
-     sword(hand,0,-.38,.62,1.14,metal)
+     sword(hand,0,-.38,.62,1.14,kitTints[identity?.pattern]??metal)
     }
    }else{
     const hair=identity?hairColour(identity):timber
@@ -450,7 +451,7 @@ const districts3D=(()=>{
      const bow=batch(torso,-.7,2.01,1.26)
      for(let j=0;j<6;j++){
       const a=-1.35+j*.45
-      beam(bow,dressed?metal:wood,0,sin(a)*1.55,cos(a)*1.13-1,0,sin(a+.45)*1.55,cos(a+.45)*1.13-1,.095)
+      beam(bow,kitTints[identity?.pattern]??(dressed?metal:wood),0,sin(a)*1.55,cos(a)*1.13-1,0,sin(a+.45)*1.55,cos(a+.45)*1.13-1,.095)
      }
      box(bow,cream,0,0,-.78,.038,3.04,.04)
      beam(bow,dark,0,0,-1.14,0,0,.95,.046)
@@ -483,7 +484,7 @@ const districts3D=(()=>{
     ball(head,gold,.79*side,1.71,1.64,.16)
     box(body,c,side*1.01,2.38,0,.22,1.59,2.16)
     box(body,trims[identity?.trim??0],side*1.02,1.63,0,.23,.16,2.21)
-    box(body,metals[identity?.item]??cream,side*1.15,2.36,0,.13,.76,.76,.75)
+    box(body,kitTints[identity?.pattern]??metals[identity?.item]??cream,side*1.15,2.36,0,.13,.76,.76,.75)
     if(identity?.item)for(let j=-1;j<=1;j++)tube(body,metals[identity.item],side*1.12,1.45,j*.65,.15,.4,.09)
    }
    if(run){
@@ -616,14 +617,16 @@ const districts3D=(()=>{
     person(g,s===1?red:blue,'sword',s===1?0:PI)
    }
    // A mounted marshal watches the range, with tented armouries on wide screens.
-   const marshal=model(0,69,Math.min(2.42,width/28),.86)
-   foreground(marshal,scale*2.3,scale*1.9)
-   horse(marshal,teal,0x9d4b28)
-   const guard=batch(marshal,0,2.61,0)
-   guard.scale.setScalar(.93)
-   person(guard,teal,'ride')
-   shield(marshal,-1.32,3.68,.42,violet,1.38)
-   flag(marshal,-1.05,2.3,-.9,violet,2.34)
+   if(!location.walker){
+    const marshal=model(0,69,Math.min(2.42,width/28),.86)
+    foreground(marshal,scale*2.3,scale*1.9)
+    horse(marshal,teal,0x9d4b28)
+    const guard=batch(marshal,0,2.61,0)
+    guard.scale.setScalar(.93)
+    person(guard,teal,'ride')
+    shield(marshal,-1.32,3.68,.42,violet,1.38)
+    flag(marshal,-1.05,2.3,-.9,violet,2.34)
+   }
    if(width>84){
     const tent=model(width*.424,66,1.29,-.33)
     tube(tent,cream,0,3.31,0,6,6.62,6,12)
@@ -871,6 +874,25 @@ const districts3D=(()=>{
    landscape()
    if(town)village()
    else arena()
+   if(location.walker){
+    const size=Math.min(2.24,width/27)
+    const g=model(0,64,size)
+    foreground(g,size*1.17,size*.83)
+    // A bright ring keeps the player's feet distinct from the crowd.
+    for(let j=0;j<16;j++){
+     const a=j*PI/8,b=a+PI/8
+     beam(g,0xffec61,1.32*cos(a),.08,1.32*sin(a),1.32*cos(b),.08,1.32*sin(b),.085)
+    }
+    const start=animations.length
+    person(g,coats[location.walker.coat],'walk',0,location.walker)
+    const joints=animations.splice(start)
+    move=pose=>{
+     if(pose.x==null)return
+     g.position.set((pose.x/100-.5)*width,0,ground(pose.y))
+     g.rotation.y=pose.yaw
+     for(const joint of joints)joint(pose.step,pose)
+    }
+   }
   }else{
    const kit={T,actors,foreground,shadowOf,angle,width,half,depth,ground,scene,sun,root,batch,model,animations,rand,choose,
     box,tube,disc,beam,ball,leaf,flag,tree,bush,tower,cottage,market,rail,barrel,blazon,shield,person,sword,horse,target,
@@ -904,5 +926,8 @@ const districts3D=(()=>{
  function currentPose(){
   return context.place==='match'&&view&&state.t!=null?state:null
  }
- return {show,stop,action,clash,cheer,currentPose}
+ function walk(pose){
+  if(context.walker)state=pose
+ }
+ return {show,stop,action,clash,cheer,currentPose,walk}
 })()
