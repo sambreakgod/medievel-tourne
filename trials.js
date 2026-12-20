@@ -1,8 +1,9 @@
 // Trials share the arena clock, pause between attempts and report one raw
 // score. The career layer charges once, after the last leg of a final.
-function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,assist}){
+function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,assist,weather}){
  const {rect,disc,line,poly,field,meter,label,knight,shield,sword,ink,white,red,gold,green,blue}=art
  const view=chaseView(c,art,coat,i),rank=drill?drill.difficulty*4:s.stats[i].rank
+ const windowScale=weather&&weather!=='fair'?.94:1
  const count=drill?.count||[8,6,3,4,8][i]
  let active=false,clock=0,round=0,total=0,delay=0,feedback=''
  const keys=(names,act)=>'<div class="row">'+names.map((name,j)=>btn(name,()=>{if(active&&!delay)act(j)})).join('')+'</div>'
@@ -21,7 +22,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
  function range(){
   const lane=(roll(3)+round)%3,x=116+lane*80,y=66+roll(3)*28
   const radius=(drill?26-3.4*rank:23-rank)+4*assist+(tech===1?5:0)
-  const time=(drill?drill.time:1.6-rank*.23)+(tech===0?.3:0)
+  const time=(drill?drill.time:(1.6-rank*.23)*windowScale)+(tech===0?.3:0)
   let aimed=[160,80],shot=false
   canvas.onpointerdown=e=>{
    if(!active||delay)return
@@ -57,7 +58,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
  }
  function rings(){
   const u=roll(2),x=(round%2?195:103)+roll(26),y=58+u*41
-  const time=(drill?drill.time:2.3-rank*.29)+(tech===0?.35:0)
+  const time=(drill?drill.time:(2.3-rank*.29)*windowScale)+(tech===0?.35:0)
   const radius=(drill?22-3*rank:19-rank*2)+4*assist+(tech===1?5:0)
   let aim=[160,99]
   function steer(e){
@@ -90,7 +91,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
  function parry(){
   const names=['Left','High','Right'],pattern=Array.from({length:round+(drill?2+Math.floor(drill.difficulty*3):3+(rank>=2?1:0))},()=>roll(3))
   const pace=(drill?.96-rank*.12:.85-rank*.09)+(tech===0?.18:0),watch=pattern.length*pace
-  const replyTime=pattern.length*(1.55+.3*assist-(drill?.22*rank:0))
+  const replyTime=windowScale*pattern.length*(1.55+.3*assist-(drill?.22*rank:0))
   let index=0,hits=0,reply=-1,flash=0,sounded=-1
   function answer(n){
    if(clock<watch||index>=pattern.length)return
@@ -121,7 +122,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
   }
  }
  function timber(){
-  const x=130+roll(110),goal=45+roll(40),zone=15-rank*2+3*assist+(tech===0?5:0)
+  const x=130+roll(110),goal=45+roll(40),zone=(15-rank*2)*windowScale+3*assist+(tech===0?5:0)
   let locked=null,lockTime=0,power=0,blade=160
   if(active)buttons(btn('Lock aim',()=>{
    if(delay)return
@@ -169,7 +170,7 @@ function trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,a
  function slalom(){
   const lanes=['Left','Centre','Right']
   const lane=(Math.round(desired)+2+roll(2))%3
-  const time=drill?drill.time:1.95-.24*rank
+  const time=drill?drill.time:(1.95-.24*rank)*windowScale
   let arrived=null
   if(active)buttons(keys(lanes,n=>{
    desired=n-1

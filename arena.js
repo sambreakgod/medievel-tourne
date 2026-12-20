@@ -1,9 +1,9 @@
 const effects=['Reduces wind drift','Steadies your aim','Adds strike damage','Improves edge tolerance','Reduces sprint fatigue']
-function results(i,entry,msg,opponent){
+function results(i,entry,msg,opponent,replay,returning=false){
  const a=s.stats[i]
  const outcome=entry.win?'Victory!':entry.draw?'Draw':'Defeat'
  const l=a.league
- const ceremony=matchday('report'+i,i,opponent,entry.rank)
+ const ceremony=matchday('report'+i,i,opponent,entry.rank,forecast(entry.week))
  page({...ceremony,outcome},()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
  <div class="result-scene">${scene(i)}${emblem(entry.win?6:entry.draw?8:9)}<h2>${outcome}</h2></div>
  <h3>${sports[i]} · ${entry.name}</h3>
@@ -13,10 +13,11 @@ function results(i,entry,msg,opponent){
  <div>${portrait(ceremony.guest)}${entry.rival}</div>
  </div>
  <div class="rounds">${entry.rounds.map(round=>'<span>'+round+'</span>').join('')}</div>
- <div class="payout">${!entry.final&&!entry.monthly?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
+ <div class="payout">${!entry.final&&!entry.monthly&&!entry.invite&&!entry.challenge?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
  <div class="note">${msg}</div></div>
- <div class="stack">${btn('Continue',()=>hub(),'red')}${btn('Leaderboard',()=>board(i))}</div>`)
- if(entry.win){
+ <div class="stack">${btn('Continue',()=>hub(),'red')}
+ ${entry.win&&replay?btn('Slow-motion replay',()=>watchReplay(replay,()=>results(i,entry,msg,opponent,replay,true))):''}${btn('Leaderboard',()=>board(i))}</div>`)
+ if(entry.win&&!returning){
   const panel=main.firstChild
   panel.classList.add('champ')
   for(let n=0;n<32;n++){
@@ -28,23 +29,27 @@ function results(i,entry,msg,opponent){
  }
 }
 function play(i,practice=false,trial=false,firstLeg=null,options={}){
- const {monthly=false,drill,brawl,onPractice=text=>sport(i,text,trial)}=options
+ const {monthly=false,drill,brawl,ticket,onPractice=text=>sport(i,text,trial)}=options
  const a=s.stats[i],level=a.item,extra=bonus(a)
- const event=monthly?cupRules(i):eventRules(i,trial)
+ const event=ticket?guestEvent(i,ticket):monthly?cupRules(i):eventRules(i,trial)
+ if(!event)return hub('Challenge expired.')
  const target=event.target
  const [speed,endurance,jumping,temper]=horseStats(i)
- const twoLeg=!practice&&!drill&&!brawl&&(event.final||monthly),tech=a.technique
+ const twoLeg=!practice&&!drill&&!brawl&&(event.final||monthly||event.invite),tech=a.technique
  const assist=handling(a),difficulty=drill?.difficulty||0
  const tips=[
   'Drag left and down anywhere to draw. Follow the dots and release to shoot. Lead the moving target.',
   'Balance with Low, Mid or High. Match the shield, then strike as the horses meet.',
-  'Attack an opening. Block or dodge a red strike, then counter. First to two bouts wins.',
+  'Attack openings. Wait out feints. Block or dodge on Strike, then counter. Win two bouts.',
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
  const fixture=!brawl&&!practice&&!drill
- const venueInfo=brawl?{place:'match',sport:i,hero:s.hero}:matchday('match',i,fixture?event.rival:null)
- page({...venueInfo,trial,brawl:!!brawl,breed:mount(i)?.type},()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
+ const conditions=fixture?forecast():null
+ const weather=conditions?.weather||'fair'
+ const venueInfo=brawl?{place:'match',sport:i,hero:s.hero}:matchday('match',i,fixture?event.rival:null,a.rank,conditions)
+ const context={...venueInfo,trial,brawl:!!brawl,breed:mount(i)?.type}
+ page(context,()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':ticket?'Guest':monthly?event.name:tiers[a.rank]}</small></div>
  <p>${brawl?'Attack an opening. Block or dodge each strike, then counter. One bout.':trial?trialTips[i]:drill&&i===2?'Attack openings, defend strikes, then counter. Win both bouts with health to spare.':tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
  <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>onPractice('')):''}</div>`)
@@ -53,7 +58,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
  const controls=document.querySelector('#controls'),readout=document.querySelector('#readout')
  // Keep a drag from suppressing the next button tap on touch browsers.
  canvas.addEventListener("touchstart",e=>e.preventDefault(),{passive:false})
- const base=actions.length, scores=[]
+ const base=actions.length, scores=[], poses=[]
  const art=scenery(c,i,venueInfo.rank)
  const {rect,line,disc,shadow,poly,label,meter,field,knight,horse,shield:crest,sword,ink,red,gold,white,brown,blue,green,steel,silver}=art
  const coat=coats[s.hero.coat]
@@ -66,18 +71,29 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   const dt=clamp((now-last)/1000,0,.05)
   last=now;elapsed+=dt
   draw(elapsed,dt)
+  if(fixture){
+   const pose=districts3D.currentPose()
+   if(pose&&(done||!poses.length||elapsed-poses.at(-1).at>=.015)){
+    poses.push({at:elapsed,pose})
+    while(poses[0].at<elapsed-1.45)poses.shift()
+    if(done&&poses.length>1&&scores.at(-1)>=(options.replay?.points??0)){
+     options.replay={context,poses:poses.slice(),points:scores.at(-1)}
+    }
+   }
+  }
   if(!done)frame=requestAnimationFrame(tick)
  }
  function next(){
+  poses.length=0
   actions.length=base
   done=false;elapsed=0;last=performance.now()
   canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=canvas.onpointercancel=null
-  document.querySelector('#round').textContent=(shootout?'Shootout':i===4?'Steeplechase':'Round '+(turn+1)+'/3')+' · '+(practice?'No cost':'Beat '+target+' · Bonus +'+extra)
+  document.querySelector('#round').textContent=(shootout?'Shootout':i===4?'Steeplechase':'Round '+(turn+1)+'/3')+' · '+(practice?'No cost':'Beat '+target+' · Bonus '+signedBonus(a))
   readout.classList.remove('round-end')
   buttons('');status('')
   if(trial){
-   document.querySelector('#round').textContent=twoLeg?'First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus +'+extra
-   draw=trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,assist})
+   document.querySelector('#round').textContent=twoLeg?'First leg '+firstLeg+' · Beat '+target:practice?'Practice · No cost':'Beat '+target+' · Bonus '+signedBonus(a)
+   draw=trialGame(i,{c,canvas,controls,buttons,status,end,tech,coat,art,drill,assist,weather})
   }else draw=[projectile,joust,duel,projectile,race][i]()
   if(drill){
    const progress=trial||i===4?'':(turn+1)+'/'+drill.count+' · '
@@ -108,7 +124,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    const summary=trialNames[i]+' '+points
    buttons(btn('Results',()=>{
     if(practice)return onPractice(summary+' · No time or energy spent.')
-    finish(i,points*3,twoLeg?[sports[i]+' '+firstLeg,summary]:[summary],true,firstLeg,monthly)
+    finish(i,points*3,twoLeg?[sports[i]+' '+firstLeg,summary]:[summary],true,firstLeg,monthly,options)
    },'red'))
    return
   }
@@ -123,12 +139,12 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    if(tied||!complete)return next()
    if(practice)return onPractice('Practice score '+avg+' · No time or energy spent.')
    if(twoLeg)return play(i,false,true,avg,options)
-   finish(i,avg*3,scores.map((v,j)=>i===2?(v?'Won':'Lost'):(j===3?'Tie-break ':'')+v+' pts'))
+   finish(i,avg*3,scores.map((v,j)=>i===2?(v?'Won':'Lost'):(j===3?'Tie-break ':'')+v+' pts'),false,null,false,options)
   },'red'))
  }
  function projectile(){
   const axe=i===3,tx=232+turn*17+(drill?Math.round(24*difficulty-14):0),origin=61
-  const wind=axe?0:[22,-30,38,-42][turn]*(1-.17*level)*(tech===0?.5:1)*(1-.4*assist)*(drill?.55+1.45*difficulty:1)
+  const wind=axe?(weather==='wind'?16:0):(weather==='wind'?1.65:1)*[22,-30,38,-42][turn]*(1-.17*level)*(tech===0?.5:1)*(1-.4*assist)*(drill?.55+1.45*difficulty:1)
   let drag,shot,flight=0,heavy=false
   const movement=drill?(axe&&drill.n<8?0:5+23*difficulty):axe||!turn?0:20
   const targetY=t=>(axe?99:98)+movement*Math.sin(t*(tech===1?1.26:1.8)*(drill?.55+1.25*difficulty:1)+turn)
@@ -161,10 +177,11 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    heavy=!heavy
    controls.firstChild.textContent=(heavy?'Heavy':'Light')+' axe · Switch weight'
   }))
+  const gravity=weather==='rain'||weather==='snow'?131:125
   function path(p,t){
-   const k=heavy?2.35:2.8
-   return {x:origin+p.dx*k*t+wind*t*t/2,y:114-p.dy*k*t+125*t*t,
-    angle:axe?t*(heavy?7:10)*(tech===1?.7:1):Math.atan2(250*t-p.dy*k,p.dx*k+wind*t)}
+   const k=(heavy?2.35:2.8)*(weather==='mud'?.96:1)
+   return {x:origin+p.dx*k*t+wind*t*t/2,y:114-p.dy*k*t+gravity*t*t,
+    angle:axe?t*(heavy?7:10)*(tech===1?.7:1):Math.atan2(2*gravity*t-p.dy*k,p.dx*k+wind*t)}
   }
   let shotPose
   function weapon(x,y,angle){
@@ -202,8 +219,8 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    label(axe?(heavy?'Heavy · slow spin':'Light · fast spin'):'Wind '+(wind>0?'→ ':'← ')+Math.round(Math.abs(wind)),68,26)
    const p=drag||shot
    const pullBack=drag?drag.dx/142:0
-   shotPose=live?{t,x:tx,y:cy,pull:pullBack}:null
    const recoil=shot?Math.max(0,1-flight*4):0
+   shotPose=live?{t,x:tx,y:cy,pull:pullBack,recoil}:null
    if(!live){
     c.save();c.translate(39,151);c.scale(1.21,1.21)
     knight(0,0,1,coat,-10-3*pullBack,t,false,-pullBack*.11+recoil*.17)
@@ -266,12 +283,12 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    if(start===null){start=elapsed;controls.lastChild.textContent='Strike'}
    else if(strike===null&&impact===null)strike=elapsed-start
   },'red'))
-  const meet=drill?2.8-1.25*difficulty-turn*.1:2.4-turn*.25
+  const meet=drill?2.8-1.25*difficulty-turn*.1:2.4-turn*.25+(['snow','mud'].includes(weather)?.16:0)
   return t=>{
    const u=start===null?0:t-start
    const travel=Math.min(1,u/meet)
    const zone=drill&&drill.n>=10&&travel>.44?(firstZone+1+turn%2)%3:firstZone
-   const sway=Math.sin(u*7)*(6-level*1.6)*(1-.55*assist)*(1-temper*.12)*(tech===0?.5:1)
+   const sway=(weather==='rain'?1.2:weather==='wind'?1.5:1)*Math.sin(u*7)*(6-level*1.6)*(1-.55*assist)*(1-temper*.12)*(tech===0?.5:1)
    const aim=111-stance*12+sway,shield=111-zone*12
    if(u>=meet&&impact===null){
     impact=t
@@ -279,7 +296,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
     beep(125)
    }
    const after=impact===null?0:t-impact
-   const x=36+83*travel,r=320-x
+   const x=36+83*travel*(.65+.35*travel),r=320-x
    const live=art.live({t:u,x,shield,aim,after,points})
    if(!live)field(t)
    label('Shield · '+names[zone],160,26)
@@ -312,9 +329,10 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
  }
  function duel(){
   let hp=100,enemy=100,energy=100,phase='Ready',until=0,flash='',swing=0
-  const styles=['Brawler','Fencer','Guardian'],style=brawl?brawl.style:(turn+(drill?Math.floor(4*difficulty):a.rank))%3
+  const styles=['Brawler','Fencer','Guardian'],style=brawl?brawl.style:(turn+(drill?Math.floor(4*difficulty):fixture?[0,2,1,1,0][event.rival.trait]:a.rank))%3
   const strikeTime=(style===1?.74:1.05)*(brawl?1.1-brawl.stake*.027:drill?1.25-.9*difficulty:1)+.2*assist
-  let mistakes=0
+  const tactics=fixture&&(a.rank>0||ticket||event.rival.bond<=-2)
+  let mistakes=0,hitAt=-1,attacks=0
   function state(name,time){phase=name;until=elapsed+time}
   function act(move){
    if(phase==='Ready'){state('Opening',.94);buttons('<div class="grid">'+['Attack','Block','Dodge','Counter'].map(m=>btn(m,()=>act(m))).join('')+'</div>');return}
@@ -323,27 +341,34 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    if(energy<cost){flash='Exhausted';return}
    energy-=cost;swing=elapsed+.25;flash=move
    if(move==='Attack'&&phase==='Opening'){
-    enemy-=24+4*level;state('Guard',.42)
+    hitAt=elapsed;enemy-=(tactics&&style===2?14:24)+4*level;state('Guard',.42)
    }else if(phase==='Strike'&&(move==='Block'||move==='Dodge')){
-    if(move==='Block'&&tech!==0)hp-=5
+    if(move==='Block'&&tech!==0)hp-=tactics&&style===0?13:5
     state('Counter now',.95+.2*assist-.51*difficulty)
    }else if(move==='Counter'&&phase==='Counter now'){
-    enemy-=42+level*4+(tech===1?10:0);state('Guard',.45)
+    hitAt=elapsed;enemy-=42+level*4+(tech===1?10:0);state('Guard',.45)
    }else{flash='Miss';mistakes++}
   }
   buttons(btn('Fight',()=>act('Start'),'red'))
   return (t,dt)=>{
-   energy=Math.min(100,energy+dt*17)
+   energy=Math.min(100,energy+dt*(weather==='fair'?17:14))
    if(t>=until&&phase!=='Ready'){
     if(phase==='Strike'){hp-=style===0?38:30;beep(140);state('Opening',style===2?.55:.94)}
     else if(phase==='Counter now')state('Opening',.8)
-    else if(phase==='Guard')state('Strike',strikeTime)
+    else if(phase==='Guard'){
+     attacks++
+     if(tactics&&style===1&&attacks%2===0)state('Feint',.32)
+     else state('Strike',strikeTime)
+    }else if(phase==='Feint')state('Strike',strikeTime)
     else state('Guard',style===2?1:.48)
    }
    const attack=t<swing,threat=phase==='Strike'
-   const x=attack&&flash==='Dodge'?84:attack?141:121,r=threat?184:202
-   const live=art.live({t,x,r,swing:attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37,
-    strike:threat?1.32:.32,lean:attack?(flash==='Dodge'?-.24:.22):0,block:attack&&flash==='Block'})
+   const step=attack?Math.sin((swing-t)*Math.PI*4):0
+   const hit=t-hitAt<.32?Math.cos((t-hitAt)*4.91):0
+   const lunge=threat?Math.sin(Math.min(1,(strikeTime-until+t)*5)*Math.PI/2):phase==='Feint'?.58:0
+   const x=121+step*(flash==='Dodge'?-37:20),r=202-18*lunge
+   const live=art.live({t,x,r,hit,swing:attack?.44+Math.sin((swing-t)*Math.PI*4)*.98:.37,
+    strike:.32+lunge,lean:attack?(flash==='Dodge'?-.24:.22):0,block:attack&&flash==='Block'})
    if(!live)field(t)
    meter(20,13,hp,green);meter(220,13,enemy,red);meter(20,25,energy,gold)
    if(phase==='Strike')meter(120,64,100*(until-t)/strikeTime,red)
@@ -359,7 +384,8 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
     if(attack&&flash==='Block')crest(x+14,123,coat)
    }
    if(attack&&['Counter','Attack','Block'].includes(flash))art.sparks(x+42,115,1-(swing-t)*4)
-   status(phase+' · '+(attack?flash+' · ':'')+'Health '+Math.max(0,hp)+' · Stamina '+Math.floor(energy))
+   const hint=tactics?['Dodge heavy blows','Wait out feints','Counter the guard'][style]:''
+   status(phase==='Ready'&&hint?styles[style]+' · '+hint:phase+' · '+(attack?flash+' · ':'')+'Health '+Math.max(0,hp)+' · Stamina '+Math.floor(energy))
    if(enemy<=0||hp<=0){
     const score=drill?Math.max(0,(enemy<=0?hp:(100-enemy)*.25)-5*mistakes):enemy<=0?100:0
     end(score,enemy<=0?'Bout won':'Bout lost')
@@ -369,6 +395,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
  function race(){
   const fences=drill?Array.from({length:drill.fences},(_,j)=>205+j*(270-58*difficulty)):[215,455,710]
   const length=fences.at(-1)+215
+  const grip=weather==='mud'?.96:['snow','rain'].includes(weather)?.98:1
   let start=null,jump=-2,sprint=-2,stamina=100,dist=0,checked=0,cleared=0,slow=-2
   buttons(btn('Start race',()=>{
    start=elapsed
@@ -383,7 +410,7 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    const u=start===null?0:t-start
    const height=(42+assist*10+jumping*3+(tech===1?10:0))*Math.sin(Math.min(1,t-jump)*Math.PI)
    if(start!==null){
-    dist+=dt*(t-slow<.65?53:t-sprint<1.35?164+speed*3:118+speed*2)
+    dist+=dt*grip*(t-slow<.65?53:t-sprint<1.35?(weather==='wind'?156:164)+speed*3:118+speed*2)
     stamina=Math.min(100,stamina+dt*6)
     if(dist>=fences[checked]){
      if(height>19+14*difficulty){cleared++;beep(810)}
@@ -393,12 +420,14 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
    }
    const finishX=78+length-dist
    const pace=drill?115+9*difficulty:123+a.rank*2
-   const rivalsAt=[u*pace,u*(pace-7)]
+   const burst=fixture&&event.rival.trait===0?12*Math.sin(Math.min(1,u/6)*Math.PI):0
+   const rivalsAt=[u*pace*grip+burst,u*(pace-7)*grip]
    const riders=rivalsAt.map((d,j)=>{
     const gap=Math.min(...fences.map(f=>Math.abs(f-d)))
     return {x:78+d-dist+(j===0?30:-30)*Math.max(0,1-d/length),jump:Math.max(0,34-gap*.62)}
    })
-   const live=art.live({t:u,dist,riders,finishX,fences,height})
+   const live=art.live({t:u,dist,riders,finishX,fences,height,
+    pitch:height>1?.18*Math.sin((t-jump)*Math.PI*2):0,bump:Math.max(0,1-(t-slow)*3)})
    if(!live){
     field(t,dist)
     for(let j=0;j<14;j++)rect(finishX,115+j*4,7,4,j%2?ink:white)
@@ -428,4 +457,33 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   }
  }
  next()
+}
+
+// Keep only the last part of a round. A replay drives the 3D actors directly,
+// never the competition clock, input handlers, result settlement or saved game.
+function watchReplay(clip,back){
+ const {context,poses}=clip
+ const duration=poses.at(-1).at-poses[0].at
+ let started=null,index=0
+ function again(){
+  cancelAnimationFrame(frame)
+  started=null
+  index=0
+  frame=requestAnimationFrame(show)
+ }
+ page(context,()=>`<div class="brief"><div class="row"><h2>${sports[context.sport]}</h2></div>
+ <div id="round">Victory replay · 0.4×</div></div>
+ <div class="commands"><progress aria-label="Replay" max="${duration}" value="0"></progress>
+ <div class="grid">${btn('Replay',again)}${btn('Back to results',back,'red')}</div></div>`)
+ const progress=main.querySelector('progress')
+ function show(now){
+  started??=now
+  const time=(now-started)*.0004
+  while(index+1<poses.length&&poses[index+1].at-poses[0].at<=time)index++
+  districts3D.action(poses[index].pose)
+  progress.value=Math.min(time,duration)
+  if(time<duration)frame=requestAnimationFrame(show)
+  else districts3D.cheer()
+ }
+ again()
 }

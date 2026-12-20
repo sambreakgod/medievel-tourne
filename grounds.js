@@ -31,6 +31,7 @@ function groundsEvents(msg){
  ${mapSign('Monthly Tournaments',tournaments,'royal-pin'+(week()===cupWeek()?' ready':''),monthly)}
  </div>
  <div class="field-info" tabindex="0">
+ ${injuryWeeks()?'<small>'+fitnessNote()+'</small>':''}
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${s.estate.notice?'<div class="note player">'+escapeText(s.estate.notice)+'</div>':''}
  ${alert?'<small>'+alert+'</small>':''}
@@ -69,15 +70,15 @@ function cupEntry(i,msg=''){
  function enter(){
   if(!cupOpen())return tournaments()
   if(s.energy<energy||s.health<loss)return cupEntry(i,'You need '+energy+' energy and '+loss+' health to enter.')
-  play(i,false,false,null,{monthly:true})
+  play(i,false,false,null,{monthly:true,reply:replyChoice()})
  }
- const lineup=matchday('sport'+i,i,cupOpen()?rival:null)
+ const lineup=matchday('sport'+i,i,cupOpen()?rival:null,a.rank,forecast(s.week+cupWeek()-week()))
  page(lineup,()=>header()+sportHeading(i,name,sports[i]+' · Week '+cupWeek())+`
  <div class="stack drills">
  <div class="matchbill">
  <h3>${sports[i]} + ${trialNames[i]}</h3>
- ${cupOpen()?introductions(i,rival):''}
- <p>Score at least ${minimum} in each leg. Your average plus ${bonus(a)} bonus must beat ${target}.</p>
+ ${cupOpen()?introductions(i,rival)+matchBrief(i,rival):''}
+ <p>Score at least ${minimum} in each leg. Your average plus your ${signedBonus(a)} bonus must beat ${target}.</p>
  ${cupOpen()?'<div class="row challenger">'+portrait(lineup.guest)+'<span>'+rival.name+' · '+traits[rival.trait][0]+'</span></div>':'<small>Opponent announced on tournament day.</small>'}
  <div class="payout"><span>${glyph('coin')}${prize}g</span><span>+${fame} fame</span><span>1 week</span></div>
  <small>${energy} energy · ${health} health on a win, ${loss} on a loss</small></div>

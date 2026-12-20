@@ -8,10 +8,11 @@ const crests=['Cross','Sun','Diamond','Crown']
 function outfit(i,hero=s.hero){
  return {...hero,age:age(),item:s.stats[i].item,discipline:i}
 }
-function matchday(place,i,rival,rank=s.stats[i].rank){
+function matchday(place,i,rival,rank=s.stats[i].rank,conditions=forecast()){
+ const legend=rank>=2&&rival?.id===s.stats[i].league.holder
  const guest=rival&&{skin:rival.skin,hair:rival.hair,age:rival.age,coat:rival.coat===s.hero.coat?(rival.coat+1)%4:rival.coat,
-  item:rank,style:rival.id%4||0,crest:rival.id%4||0,trim:1,discipline:i}
- return {place,sport:i,rank,hero:outfit(i),guest}
+  item:legend?3:rank,style:rival.id%4||0,crest:legend?3:rival.id%4||0,trim:legend?0:1,discipline:i}
+ return {place,sport:i,rank,hero:outfit(i),guest,conditions}
 }
 function hairColour(hero){
  return hero.age>=51?'#f2e8d7':hero.age>=42?'#a19aa7':locks[hero.hair]
@@ -207,8 +208,8 @@ function fireworks(k,x,r,back){
  }
 }
 
-function introductions(i,rival){
- return `<div class="lineup"><small>${venues[s.stats[i].rank]}</small>
+function introductions(i,rival,name){
+ return `<div class="lineup"><small>${name?name+' · ':''}${venues[s.stats[i].rank]}</small>
  <div><span>${escapeText(s.hero.name)}</span><b>vs</b><span>${escapeText(rival.name)}</span></div></div>`
 }
 
@@ -267,7 +268,11 @@ function presentation(k,context,cup,x,y,size,wide){
    box(post,trims[hero.trim],0,4.22,.1,4.22,.42,.25)
    shield(post,0,7,.23,coats[hero.coat],1.68,hero)
   }
- }else leagueGround(k,rank,wide?y-5*size:y-7*size,hero,x)
+ }else{
+  const back=wide?y-5*size:y-7*size
+  leagueGround(k,rank,back,hero,x)
+  arenaClimate(k,context.conditions,back)
+ }
  for(const [n,id] of (guest?[hero,guest]:[hero]).entries()){
   const side=guest?n?1:-1:0
   const winner=outcome&&!tie&&(n===0)===won

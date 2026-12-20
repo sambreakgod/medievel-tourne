@@ -65,7 +65,11 @@ const assert=require('node:assert/strict')
     for(let bout=0;bout<2;bout++){
      button('Fight');button('Attack')
      for(let k=0;k<2;k++){
-      run(22);button('Block');run(12);button('Counter');run(1)
+      run(22)
+      // A fencer can fake the second attack. Respond to the actual cue.
+      if(document.querySelector('#readout').textContent.startsWith('Feint'))run(13)
+      check(document.querySelector('#readout').textContent.startsWith('Strike'),'Expected strike')
+      button('Block');run(12);button('Counter');run(1)
      }
      button(bout?'Second leg · Parry drill':'Next round')
     }

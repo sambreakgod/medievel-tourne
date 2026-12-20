@@ -31,7 +31,7 @@ function careerScene(k,context){
  const {sin,cos,PI}=Math
  const title=place==='title',wide=w>=108
  const festival=!!choices
- const night=rank===3||['inn','ale','alley','dice','pit','brawl','memories','press','forge'].includes(place)
+ const night=context.conditions?.night||['inn','ale','alley','dice','pit','brawl','memories','press','forge'].includes(place)
  const sport=place.startsWith('sport')?Number(place.at(-1)):-1
  const outdoor=title||festival||wide
  const horizon=rank!=null?(wide?31:12):outdoor?29:21

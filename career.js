@@ -56,7 +56,7 @@ function calendar(){
   const venueName=i===11?'Crown Keep':towns[(first+i)%towns.length]
   const now=i+1===week()
   const cup=(i+1)%4===0?cups[Math.floor(i/4)]:''
-  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}${cup?'<br><strong>'+cup+'</strong>':''}</span><small>${now?'NOW · ':''}${i===11?'Cup or final':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
+  return `<div class="row fixture ${now?'today':i<week()-1?'past':''}"><span>${i+1}. ${venueName}<br><small>${forecastLabel(first+i)}</small>${cup?'<br><strong>'+cup+'</strong>':''}</span><small>${now?'NOW · ':''}${i===11?'Cup or final':(i>=4?'Game '+(i-3)+' due':'Open')+(venueName===towns[s.hero.town]?' · +10g':'')}</small></div>`
  }).join('')}<hr>${btn('Return to district',()=>hub(),'red')}`)
 }
 
@@ -77,7 +77,7 @@ function village(){
  ${mapSign('Stables',()=>visit(3),'stable-pin')}
  ${mapSign('Meet villagers',social,'market-pin')}
  </div>
- <div class="village-care">${btn('Rest · 1 week',rest,'midnight')}${aleButton(village)}</div>
+ ${villageGreeting()}<div class="village-care">${btn('Rest · 1 week',rest,'midnight')}${aleButton(village)}</div>
  </div>`)
 }
 function upgrade(i,done){
@@ -104,7 +104,8 @@ function visit(place,msg=''){
    btn('Visit tavern · 5g · 1 week',()=>{if(s.gold<5)return back('Short on gold!');s.gold-=5;s.friends++;s.joy=cap(s.joy+35);if(!advance())back('You made a friend over turnip stew.')})+
    (!s.estate.contract&&s.friends>=2&&!(s.estate.banned[0]>s.week)?btn('Sign with Turnip Guild<br><small>10g + 6g/week · 1 win in 12 weeks</small>',()=>{sign(0);back()}):'')+
    btn('Compare sponsors',contracts)
-  return btn('My champion',()=>wardrobe(()=>back()))+property(back)+btn('Rest · 1 week',rest)+
+  return '<p>'+fitnessNote()+'</p>'+(injuryWeeks()?btn('See healer · 12g',()=>treatInjury(back),'red',s.gold<12):'')+
+   btn('My champion',()=>wardrobe(()=>back()))+property(back)+btn('Rest · 1 week',rest)+
    btn('Work the fields · +15g · 1 week',()=>{if(s.energy<15)return back('Rest first.');s.energy-=15;s.gold+=15;if(!advance())back()})+
    btn('Retire at age '+age(),()=>page('honours',()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
  }

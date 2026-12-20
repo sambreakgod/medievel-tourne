@@ -806,6 +806,15 @@ const districts3D=(()=>{
     box(blade,cream,-.72,4.31,0,1.19,3.66,.22)
     for(let i=0;i<4;i++)box(blade,wood,-.72,2.65+i*1.11,.15,1.4,.14,.12)
    }
+   if(location.supporters){
+    const {coat,count}=location.supporters
+    for(let j=0;j<count;j++){
+     const x=(j-(count-1)/2)*k*2.24
+     const fan=model(x,59,k*.83,.15*(2-j),(o,t)=>o.position.y=.46*Math.abs(sin(3*t+j)))
+     foreground(fan,k,k*.77)
+     person(fan,coats[coat],'salute',j)
+    }
+   }
    // Gate to the alley, set back from the crossroads.
    const gate=model(0,46,k*.81)
    box(gate,iron,0,4,0,10,8,3)
@@ -892,5 +901,8 @@ const districts3D=(()=>{
  function cheer(){
   if(context.place==='match'&&!motion.matches)cheeredAt=elapsed
  }
- return {show,stop,action,clash,cheer}
+ function currentPose(){
+  return context.place==='match'&&view&&state.t!=null?state:null
+ }
+ return {show,stop,action,clash,cheer,currentPose}
 })()

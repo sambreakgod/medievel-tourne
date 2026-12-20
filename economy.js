@@ -61,8 +61,10 @@ function settleWeek(match){
 function estate(msg=''){
  const e=s.estate,next=standing()+1
  page('estate',()=>districtHeader(5)+`<div class="row">${portrait(s.hero)}<h2>Fame &amp; fortune</h2></div>
- <h3>${socialTitle()}</h3>
- <div class="note">Reputation · ${e.fame}
+ <h3>${socialTitle()} · ${reputation()}</h3>
+ <small>Your last five replies shape your reputation. Ties favour the latest reply.</small>
+ ${btn(invitationStatus(),invitations,'red')}
+ <div class="note">Fame · ${e.fame}
  ${crowns()===5?'':next<titles.length?`<meter max="${thresholds[next]}" value="${e.fame}"></meter><small>${titles[next]} at ${thresholds[next]}</small>`:' · Earn five crowns to become Grand Champion'}</div>
  <p>Wins earn 5 fame in Opens, 8 in trials, 10 in cups and 12 in finals. Win all five crowns to become Grand Champion.</p>
  <div class="steps">${titles.map((t,j)=>'<small class="'+(j<=standing()?'earned':'')+'">'+t+' · '+thresholds[j]+'</small>').join('')}</div>

@@ -86,6 +86,16 @@ Eight entrants compete in a round robin in each sport. Open **My leagues**, pick
 
 Each sport has seven fixtures during weeks 1–11. The first deadline is week 5, then a match is due every week through week 11. Play early to make time for rest, training or another league. A missed fixture goes down as a 0–30 loss in that sport. Each round also settles the other three matches. You keep your division even if you sit out. Check last season’s results from the league table.
 
+Open **Watch other results** from a league table after a round. Tap any pairing to see its podium. These are the same scores that determined the points. Old seasons that predate the update keep their tables and have no recorded pairings.
+
+Above Unlicensed, playing at least three league fixtures puts you in the relegation battle. Seventh and eighth drop one division at season end. Winning promotion back restores the progress saved for that division. Crowns and gear stay yours. A runner-up earns 15g. Seven wins add 20g, or finish unbeaten with a draw for 10g. In Royal and King’s, taking first place from a defending legend earns an extra 25g.
+
+### Conditions, fitness and replays
+
+The calendar shows the weather and time of day. Wind affects aim and sprinting, rain and snow affect throws and traction, and mud slows charges and races. Bad conditions shorten trial windows. The match briefing explains the effect on your sport. Practice and training keep standard conditions. Look for **Slow-motion replay** on a victory screen in a WebGL browser. It shows the last moments of the best round at 0.4× speed. Replays are temporary and carry no rewards.
+
+Fitness is the average of health and energy. Losing below 45 fitness or 35 health causes a two-week injury and a three-point penalty. Rest for a week to recover immediately or pay a healer 12g at home to recover without advancing time.
+
 ### Promotion
 
 Finish in the top two and meet the goals on the **Licence card**. Trial victories count as league wins and earn the current town’s seal. Wins, distinct town seals and championships accumulate in that division until promotion. The separate requirement for fresh seals resets each season. After two career wins in a sport, equip one of its two techniques on the licence card. Switch freely between fixtures.
@@ -126,6 +136,10 @@ The browser tests load each 3D event in Chromium and check that the scenery fill
 ## Rivals and The Medieval Times
 
 Each career has 50 active rivals. Open **Rivals** for each sport’s standings. Select **Head to head** to revisit past opponents, including retired competitors. Select a competitor to see their specialty and your record against them. Your tournament best ranks against the rivals’ current ratings. Rankings are local to this career. Rivals train and compete each week. They retire at 40, leaving their records behind and their colours to new entrants.
+
+Before competing, salute, boast, intimidate or stay silent. Replies take effect when a match finishes. They change rapport and the last five replies determine your reputation. Rival profiles remember the latest meeting in each sport. Issue one personal challenge per active rival per season. A rematch after a loss offers 40g instead of 20g. Challenges cost a week and can cause missed league fixtures.
+
+At 15 fame the **Champions’ Invitational** opens once per season via **Map** or **Fame & fortune**. Pick a sport to play both legs against its champion or leading challenger. Honourable winners earn 15 extra joy, arrogant winners earn six extra fame and ruthless winners earn 30 extra gold. Your reputation on entry determines the reward. The invitational and personal challenges award no league points, seals or crowns.
 
 Open **Times** on the grounds to read the latest issue. A star marks a new edition. The paper keeps the last 12 issues. Optional letters arrive after the first week and every two to four weeks thereafter. A decision costs no time and applies once. Letters expire after two weeks. Practice leaves the world unchanged.
 
