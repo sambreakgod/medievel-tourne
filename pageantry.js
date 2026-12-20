@@ -6,7 +6,7 @@ const metals=[0xa95328,0x7d92b1,0xb4edff,0xffbb28]
 const kitNames=['Leather','Iron','Steel','Gilded']
 const crests=['Cross','Sun','Diamond','Crown']
 function outfit(i,hero=s.hero){
- return {...hero,age:age(),item:s.stats[i].item,discipline:i}
+ return {...hero,age:age(),item:s.stats[i].item,pattern:working(s.stats[i]),armour:armour(),discipline:i}
 }
 function matchday(place,i,rival,rank=s.stats[i].rank,conditions=forecast()){
  const legend=rank>=2&&rival?.id===s.stats[i].league.holder
@@ -216,7 +216,7 @@ function introductions(i,rival,name){
 // Present the actual equipment, using the same materials as the playable models.
 function paradeKit(k,g,id){
  const {batch,beam,box,tube,disc,sword,shield,cream,gold,timber}=k
- const metal=metals[id.item],coat=coats[id.coat],trim=trims[id.trim??0]
+ const metal=kitTints[id.pattern]??metals[id.item],coat=coats[id.coat],trim=trims[id.trim??0]
  const prop=batch(g,-1.21,1.3,.76)
  prop.rotation.z=.17
  shield(g,1.1,1.21,1,coat,.91,id)

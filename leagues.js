@@ -141,7 +141,7 @@ function division(i,previous=false,trial=false,back=()=>sport(i,'',trial)){
 function leagueOffice(){
  page('leagues',()=>districtHeader(4)+`<div class="activities">
  <div class="crossroads">${btn('Return to district',()=>hub())}<h2>My leagues</h2>${btn('Rules',leagueRules)}</div>
- <div>Season ${seasonIndex()+1} of ${retirementAge-16} · Choose a sport to see its table.</div>
+ <div>Season ${seasonIndex()+1} of ${retirementAge-(s.startAge||16)} · Choose a sport to see its table.</div>
  ${chooseSport(a=>{
   const l=a.league,n=l.games.length
   return tiers[a.rank]+' · '+(n?'#'+placeOf(l)+' · ':'')+l.rows[0].pts+' pts<br>'+(n===7?nextGoal(a):'Play by week '+(5+n))

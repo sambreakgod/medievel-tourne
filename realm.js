@@ -251,7 +251,23 @@ function careerScene(k,context){
    tube(bird,gold,0,3.98,3,.48,1.41,0,7,PI/2)
   }
  }
- if(sport>=0){
+ if(place==='trophies'){
+  const t=context.prize
+  for(const d of [-1,1])banner(x+d*7*size,back,size,t?hues[t.i]:navy)
+  tube(focus,stone,0,1,0,6,2,5.6,16)
+  tube(focus,gold,0,2,0,5.73,.32,5.73,16)
+  if(t){
+   const prize=batch(focus,0,2.2,0,(o,time)=>o.rotation.y=.42*sin(time*1.45))
+   prize.scale.setScalar(t.grand?1.5:1.2)
+   cup(prize)
+   shield(prize,0,4.97,2.48,hues[t.i],1.26,{crest:(t.i+1)%4,trim:1})
+   if(t.grand)for(let n=0;n<9;n++){
+    const a=n*PI*2/9
+    tube(prize,gold,2.58*cos(a),7.15,2.58*sin(a),.75,1.35,.05,6)
+    ball(prize,hues[t.i],2.58*cos(a),7.92,2.58*sin(a),.23)
+   }
+  }
+ }else if(sport>=0){
   rail(x-16*size,x+16*size,back,2.14*size,true)
   for(const d of [-1,1])banner(x+size*8*d,back,1.2*size,hues[sport])
   athlete(sport,x,y,size*(sport===4||sport===1?1.6:2.17))

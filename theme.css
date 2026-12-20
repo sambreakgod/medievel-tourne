@@ -505,3 +505,33 @@ body[data-sky=wind] #weather i{width:12px;height:5px;border-radius:100% 0;backgr
  #controls .grid:has(>button:nth-child(4)){width:74%}
  #controls .grid:has(>button:nth-child(4)) button{font-size:clamp(14px,min(3.05vw,4.6dvh),28px)}
 }
+
+/* Open-air workshops, draw and walking controls */
+.smith-tabs,.bracket-tabs,.care-track{display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap}
+.smith-tabs button{font-size:.95em;padding-inline:.18em}
+.bracket-tabs button{min-width:45px}
+.draw-tree{display:grid;text-align:left;gap:.85em 1.8em;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr))}
+.draw-tree>div{position:relative;padding-right:.65em;border-right:2px solid #ffc44e}
+.draw-tree>div:after{content:"";position:absolute;left:100%;top:50%;width:.62em;height:2px;background:#ffc44e}
+.draw-tree .row{padding-block:.14em}
+.recipe{padding-block:.45em}
+.recipe small{display:block;margin:.45em auto}
+.recipe strong{color:var(--gold);margin-right:.5em}
+.tier1 h3{color:#73fff0}
+.tier2 h3{color:#edb6ff}
+.care-track{gap:.3em}
+.care-track span{padding:.42em .15em;min-width:2em}
+.care-track .current{border-bottom:3px solid var(--gold)}
+.walk-map.live #trail-head{display:none}
+#trail-head{position:absolute;translate:-50% -92%;font-size:clamp(18px,6vw,32px)}
+.wander{position:absolute;inset:0;z-index:3;touch-action:none;user-select:none;pointer-events:none}
+.wander .waypoint,.walk-back,.walk-change,.walk-use,.walk-hint,.joystick{position:absolute;pointer-events:auto}
+.wide .walk-back,.wide .walk-change{top:calc(var(--safe-top) + 7px);left:3vw;font-size:clamp(15px,4vw,24px)}
+.wide .walk-change{left:32vw;color:var(--gold)}
+.panel.wide .waypoint{translate:-50% -50%;min-width:40px;min-height:40px;font-size:clamp(12px,min(3.7vw,3.8dvh),23px);white-space:nowrap}
+.waypoint:after{display:block;content:"▾";color:var(--gold);line-height:.68}
+.wide .waypoint.here,.wide .walk-use button{color:var(--gold)}
+.walk-use{right:5vw;bottom:calc(7dvh + var(--safe-bottom));max-width:52vw;font-size:clamp(18px,4vw,30px)}
+.joystick{bottom:calc(6dvh + var(--safe-bottom));left:5vw;width:clamp(80px,min(27vw,21dvh),143px);aspect-ratio:1;border-radius:50%;background:#13133372;border:3px solid #fff1ac90;display:grid;place-items:center;touch-action:none}
+.joystick i{width:37%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fffda3,#ffaf26 65%,#b86120 66%);box-shadow:0 3px 4px #201027;pointer-events:none}
+.walk-hint{inset:auto 1vw calc(1dvh + var(--safe-bottom));font-size:clamp(12px,3vw,19px);text-align:center;pointer-events:none}

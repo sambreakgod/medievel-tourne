@@ -58,7 +58,7 @@ function tournaments(){
  groundsSection('Monthly Tournaments',()=>`
  <div class="cup-ribbon">${glyph('cup')}<span>${finals?'Season Championship':cupName()}<small>Week ${cupWeek()} · ${cupWeek()===week()?'Open now':'Opens in '+(cupWeek()-week())+' '+(week()+1===cupWeek()?'week':'weeks')}</small></span></div>
  ${finals?'<div>Choose one qualified sport for the season championship. Your final takes the place of the Winter Cup.</div>':
- '<div>Play one sport and its trial for gold, fame and a cup. Cups award no league points or seals.</div>'}
+ '<div>Pick a sport, then a two-leg cup or a 16-player knockout. No league points or seals.</div>'}
  ${due.length?'<div class="note">Entry forfeits due fixtures in '+due.join(', ')+'.</div>':''}
  ${finals?sports.map((name,i)=>qualified(s.stats[i])?btn(scene(i)+'<span>'+name+'<small>'+eventRules(i).name+'</small></span>',()=>sport(i),'discipline'):'').join(''):
  chooseSport((a,i)=>cupRules(i).prize+'g · '+trialNames[i],i=>cupEntry(i))}
@@ -84,6 +84,7 @@ function cupEntry(i,msg=''){
  <small>${energy} energy · ${health} health on a win, ${loss} on a loss</small></div>
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${cupOpen()?btn('Enter cup · '+energy+' energy',enter,'red'):'<div class="note">Opens in week '+cupWeek()+'.</div>'}
+ ${btn('Knockout · 16 entrants',()=>drawEntry(i))}
  ${aleButton(()=>cupEntry(i))}
  <div class="grid">${btn('Back',tournaments)}${btn('District',()=>hub(),'midnight')}</div></div>`)
 }

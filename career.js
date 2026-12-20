@@ -49,7 +49,7 @@ function createHero(){
 function calendar(){
  const first=s.week-week()+1
  const entries=sports.filter((_,i)=>qualified(s.stats[i]))
- page('calendar',()=>`<div class="row"><h2>Season ${age()-15}</h2>${btn('Back',()=>hub())}</div>
+ page('calendar',()=>`<div class="row"><h2>Season ${seasonIndex()+1}</h2>${btn('Back',()=>hub())}</div>
  <p>Each league has 7 fixtures. Play early or by each deadline. Finish top two and meet the licence goals. Weeks 4, 8 and 12 bring a cup. A qualified final replaces the Winter Cup. Save 35 energy and 14 health.</p>
  <div class="note">Qualified · ${entries.join(', ')||'None yet'}</div>
  ${Array.from({length:12},(_,i)=>{
@@ -95,7 +95,7 @@ function visit(place,msg=''){
 
   if(place===1||place===3){
    const ids=place===1?[0,1,2,3]:[4]
-   return btn('My champion',()=>wardrobe(()=>back()))+'<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
+   return (place===1?btn('Royal forge · '+s.forge.ore+' ore',()=>smithy(),'red'):'')+btn('My champion',()=>wardrobe(()=>back()))+'<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
     const level=s.stats[i].item
     return btn(gear[i]+' '+level+'/3 · '+(level===3?'Max':25*(level+1)+'g'),()=>upgrade(i,back))
    }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson',()=>trainingSport(4,undefined,'',()=>back())):'')
@@ -105,7 +105,7 @@ function visit(place,msg=''){
    (!s.estate.contract&&s.friends>=2&&!(s.estate.banned[0]>s.week)?btn('Sign with Turnip Guild<br><small>10g + 6g/week · 1 win in 12 weeks</small>',()=>{sign(0);back()}):'')+
    btn('Compare sponsors',contracts)
   return '<p>'+fitnessNote()+'</p>'+(injuryWeeks()?btn('See healer · 12g',()=>treatInjury(back),'red',s.gold<12):'')+
-   btn('My champion',()=>wardrobe(()=>back()))+property(back)+btn('Rest · 1 week',rest)+
+   btn('My champion',()=>wardrobe(()=>back()))+btn('My dynasty',()=>familyTree())+btn('Trophy room',()=>trophyRoom())+property(back)+btn('Rest · 1 week',rest)+
    btn('Work the fields · +15g · 1 week',()=>{if(s.energy<15)return back('Rest first.');s.energy-=15;s.gold+=15;if(!advance())back()})+
    btn('Retire at age '+age(),()=>page('honours',()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
  }

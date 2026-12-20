@@ -90,6 +90,7 @@ function horseLesson(id,j){
  ${btn('Back',back)}</div>`)
 }
 function gradeDrill(drill,score){
+ if(drill.pupil!=null)return gradeLesson(drill,score)
  const {i,n,back,horse,attribute}=drill,a=s.stats[i]
  const earned=starsFor(n,score),passed=earned>0
  const previous=horse?0:a.drills[n-1]||0

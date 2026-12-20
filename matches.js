@@ -10,7 +10,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank,conditions}){
  const scale=Math.sqrt(ux*uy)
  const color=coats[hero.coat],coat=breeds[breed]?.color||0xac5427
  const rival=guest?coats[guest.coat]:hero.coat===1?red:blue
- const metal=metals[hero.item]??steel
+ const metal=kitTints[hero.pattern]??metals[hero.item]??steel
  const course=trial&&(i===1||i===4),range=i===0||i===3
  countryside(k,{horizon:28,grass:brawl?0x9f5862:[0xb77c42,0x80bd3f,0x88bfa6,0xbd7480][rank],night:brawl||conditions?.night})
  if(rank===3)k.sun.intensity=2.15
