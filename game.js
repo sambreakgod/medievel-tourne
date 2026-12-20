@@ -31,6 +31,8 @@ function page(location,render){
  const context=typeof location==='string'?{place:location}:location
  const {place}=context,home=place==='title'
  if(place==='estate')context.home=s.home
+ if(place==='village'&&s.estate.fame>=5)context.supporters={coat:s.hero.coat,count:Math.min(5,1+Math.floor(s.estate.fame/20))}
+ setSky(context.conditions)
  if(place==='garden'||place==='wedding')context.companion={...s.hero,age:age()}
  document.body.classList.toggle('landing',home)
  document.body.dataset.place=place
@@ -122,6 +124,7 @@ function districtMap(index){
  <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title,'midnight')}</div>
  ${btn('My champion',()=>wardrobe(()=>districtMap(index)),'red')}
+ ${invitationOpen()?btn('Champions’ Invitational',invitations):''}
  ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
  ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
  <div class="grid offices">${districts.map(([name,open,icon],j)=>btn(emblem(icon)+name+(j===7&&s.world.unread?' ✦':''),open,j===index?'red':'midnight')).join('')}</div>
@@ -167,6 +170,7 @@ function hub(msg=''){
  page('lists',()=>districtHeader(0)+groundsEvents(msg))
 }
 function rest(){
+ delete s.injury
  s.energy=100;s.health=cap(s.health+recovery());s.joy=cap(s.joy+15)
  if(!advance())hub('A week off. The fleas missed you.')
 }
@@ -181,7 +185,7 @@ function retire(){
  list.unshift({book:s.social.book,summary:`${s.hero.name} of ${towns[s.hero.town]} · ${crowns()===5?'Grand Champion':'Retired at '+age()+' · '+socialTitle()} · ${crowns()}/5 crowns · ${homes[s.home]} · ${s.gold}g`})
  localStorage.hall=JSON.stringify(list);localStorage.removeItem('tourney');s=null;hall()
 }
-const bonus=a=>skillPoints(a)+a.item*4+(s.joy>=70?3:0)
+const bonus=a=>skillPoints(a)+a.item*4+(s.joy>=70?3:0)-(injuryWeeks()?3:0)
 function pips(value,max){
  return `<span class="pips">${Array.from({length:max},(_,j)=>'<i class="'+(j<value?'filled':'')+'"></i>').join('')}${value}/${max}</span>`
 }
@@ -193,7 +197,7 @@ function sport(i,msg='',trial=false){
  const technique=techniques[i][a.technique]
  const compete=()=>{
   if(s.energy<energy||s.health<loss)return again('You need '+energy+' energy and '+loss+' health.')
-  play(i,false,trial&&!final)
+  play(i,false,trial&&!final,null,{reply:replyChoice()})
  }
  const l=a.league,n=l.games.length
  const seal=freshSeals(a).includes(venue())?'Already earned here this season':a.road.seals.includes(venue())?'Renew this seal for the finals':'New town seal available'
@@ -202,16 +206,16 @@ function sport(i,msg='',trial=false){
  <div class="preparation"><div class="stack">
  ${final||!eligible(a)?'':'<div class="grid">'+btn('Open',()=>sport(i),'mode '+(!trial?'red':''))+btn('Town trial',()=>sport(i,'',true),'mode '+(trial?'red':''))+'</div>'}
  ${eligible(a)?`<div class="matchbill">
- <h3>${name}</h3>
- ${introductions(i,rival)}
- ${final?`<p>Both events · Average the two scores, then add your bonus. Score at least ${event.minimum} raw in each.</p>`:trial?`<p>${trialNames[i]} · ${seal}</p>`:'<p>Win for licence progress. Enter a town trial to earn a seal too.</p>'}
- ${trial||final?'<small>'+trialTips[i]+'</small>':''}
- <div class="row player challenger">${portrait(lineup.guest)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
- <div class="payout"><span>Beat ${target}</span><span>+${bonus(a)} bonus</span><span>${glyph('coin')}${prize}g</span></div>
+ ${introductions(i,rival,name)}
+ ${final?`<p>Both events · Average the scores plus your bonus. At least ${event.minimum} raw per leg.</p>`:trial?`<p>${trialNames[i]} · ${seal}</p>`:''}
+ ${matchBrief(i,rival)}
+ <div class="payout"><span>Beat ${target}</span><span>${signedBonus(a)} bonus</span><span>${glyph('coin')}${prize}g</span></div>
  <small>Health cost · ${health} on a win, ${loss} on a loss</small>
  </div>`:''}
  ${msg?'<div class="note">'+msg+'</div>':''}
  ${eligible(a)?btn('Compete · '+energy+' energy',compete,'red'):'<div class="note">'+(promotes(a)?'County promotion secured.':qualified(a)?'Your final is in week 12.':'Fixtures complete. Check the table and licence goals.')+'</div>'+btn('View calendar',calendar)}
+ ${eligible(a)?`<div class="row player challenger">${portrait(lineup.guest)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
+ <small>${trial||final?trialTips[i]:'Win for licence progress. Enter a town trial to earn a seal too.'}</small>`:''}
  ${eligible(a)&&s.energy<energy?aleButton(()=>again()):''}
  ${!eligible(a)||final?'<div class="grid">'+btn('Practice sport',()=>practice(false))+btn('Practice trial',()=>practice(true))+'</div>':btn('Practice · '+(trial?trialNames[i]:sports[i]),()=>practice(trial))}
  </div><div class="stack kit">
@@ -227,29 +231,33 @@ function sport(i,msg='',trial=false){
  ${a.item<3?btn('Upgrade '+gear[i]+' · '+price+'g',()=>upgrade(i,again)):''}
  </div></div>`)
 }
-function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false){
- const a=s.stats[i],event=monthly?cupRules(i):eventRules(i,trial)
+function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false,options={}){
+ const {ticket,reply=-1,replay}=options
+ const a=s.stats[i],event=ticket?guestEvent(i,ticket):monthly?cupRules(i):eventRules(i,trial)
+ if(!event)return hub('That challenge is no longer available.')
  const {rival,final,target,name,energy,health,loss,minimum}=event
- const twoLeg=monthly||final
- if(!(monthly?cupOpen():eligible(a))||s.energy<energy||s.health<loss||twoLeg&&firstLeg===null){
+ const twoLeg=monthly||final||event.invite
+ if((!ticket&&!(monthly?cupOpen():eligible(a)))||s.energy<energy||s.health<loss||twoLeg&&firstLeg===null){
   return monthly?tournaments():sport(i,'Entry requirements not met.')
  }
  const raw=Math.round(points/3)
- const score=(twoLeg?Math.round((firstLeg+raw)/2):raw)+bonus(a)
+ const score=Math.max(0,(twoLeg?Math.round((firstLeg+raw)/2):raw)+bonus(a))
  const low=twoLeg&&Math.min(firstLeg,raw)<minimum
  const win=!low&&score>target
  const draw=!twoLeg&&score===target
- if(!draw)recordDuel(i,rival,win)
  const entry={name,rank:a.rank,rival:rival.name,week:s.week,score,target,rounds,win,draw,trial,final,monthly}
- if(!twoLeg)playRound(a.league,entry)
+ if(ticket)entry[event.invite?'invite':'challenge']=true
+ const story=resolveEncounter(i,rival,entry,reply)
+ if(!draw)recordDuel(i,rival,win)
+ if(!twoLeg&&!ticket)playRound(a.league,entry)
  a.best=Math.max(a.best||0,score)
  a.history=[entry,...(a.history||[])].slice(0,5)
  const prize=win?event.prize:5,fame=win?event.fame:0
  s.estate.fame+=fame
- s.gold+=prize;s.energy-=energy;s.health-=win?health:loss;s.joy=cap(s.joy+(win?10:-8))
- const msg=win?(monthly?name+' won!':awardVictory(i,event)):draw?'Draw · One league point.':low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
+ s.gold+=prize;s.energy-=energy;s.health-=win?health:loss;s.joy=cap(s.joy+(win?10+(event.joy||0):-8))
+ const msg=win?(monthly||ticket?name+' won!':awardVictory(i,event)):draw?(ticket?'Draw.':'Draw · One league point.'):low?'Each leg needs at least '+minimum+' before bonuses.':'Even the goose saw that.'
  recordMatch(i,entry)
  beep(win?880:150)
- if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame',rival)
+ if(!advance({i,entry}))results(i,entry,msg+' +'+prize+'g · +'+fame+' fame '+story,rival,replay)
 }
 title()

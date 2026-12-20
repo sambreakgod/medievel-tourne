@@ -196,6 +196,7 @@ body[data-place=match]{--shade:linear-gradient(#141535ce 5%,transparent 31%,tran
 .commands>button{font-size:.94em}
 #controls .grid{display:flex;flex-wrap:wrap;justify-content:space-around;gap:0}
 #controls .grid button{flex:1}
+#controls .grid:has(>button:nth-child(4)) button{font-size:clamp(14px,min(4.6vw,3.6dvh),30px);white-space:nowrap;padding-inline:.12em}
 #controls:empty{display:none}
 @media(min-aspect-ratio:108/100){
  body:has(.open:not(.field)){--shade:linear-gradient(90deg,#13142be8 0%,#151531a3 37%,transparent 61%),linear-gradient(#19305f99,transparent 18%)}
@@ -461,4 +462,46 @@ body[data-place=wardrobe] .open{gap:.65em}
  .lineup span{animation:arrive .63s ease-out both}
  .lineup span:last-child{--from:22px}
  @keyframes arrive{from{opacity:0;translate:var(--from,-22px) 0}}
+}
+
+/* Seasonal fixtures */
+.conditions strong,.talk strong,.responses [aria-pressed=true]{color:var(--gold)}
+.talk,.conditions{line-height:1.38}
+.responses{display:flex;justify-content:space-evenly;gap:3px}
+.responses button{font-size:1.02em}
+.responses [aria-pressed=true]{text-decoration:underline;text-underline-offset:.25em}
+.danger{color:#ffa78d}
+.results-feed{display:grid;gap:1.3em;padding-block:1em}
+.results-feed .scoreline{display:grid;grid-template-columns:1fr auto 1fr}
+.results-feed b{color:var(--gold);font-size:1.45em}
+.admirer{position:absolute;z-index:2;pointer-events:none;top:18%;left:4%;width:92%;text-align:center;color:#fff4c2;font-size:clamp(12px,min(3.8vw,2.55dvh),23px);text-shadow:var(--text);-webkit-text-stroke:.14em var(--outline);paint-order:stroke fill}
+body[data-light=day][data-rank="3"]{--sky:linear-gradient(#3246b8,#ff99ac 14%,#ffdf90 27%)}
+body[data-sky=rain]{--sky:linear-gradient(#424778,#91c5d7 22%,#eee6e1 33%)}
+body[data-sky=snow]{--sky:linear-gradient(#52609a,#cdf8ff 25%,#fff 33%)}
+body[data-light=night]{--sky:radial-gradient(circle at 77% 12%,#ffffea 0 2.4dvh,#e9d3f636 2.5dvh,transparent 7dvh),linear-gradient(#060e38,#482d87 15%,#dd77a3 33%)}
+#weather{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+body[data-light=night] #weather{background:linear-gradient(#000b4038,#421a550d 56%,#15105f40)}
+#weather i{position:absolute;left:var(--x);top:var(--y);width:2px;height:18px;transform:rotate(13deg);background:linear-gradient(transparent,#d0f4ffbf)}
+body[data-sky=snow] #weather i{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 5px #e6f8ff}
+body[data-sky=wind] #weather i{width:12px;height:5px;border-radius:100% 0;background:#efd65e}
+@media(prefers-reduced-motion:no-preference){
+ .results-feed>div{animation:arrive .46s ease-out var(--delay) backwards}
+ #weather i{animation:rainfall calc(.77s*var(--speed)) linear var(--offset) infinite}
+ body[data-sky=snow] #weather i{animation:snowfall calc(4s*var(--speed)) linear var(--offset) infinite}
+ body[data-sky=wind] #weather i{animation:gust calc(2s*var(--speed)) ease-in-out var(--offset) infinite}
+ body:is([data-sky=rain],[data-sky=snow]) #weather i{top:-4%}
+ body[data-sky=wind] #weather i{left:-4%}
+ @keyframes rainfall{from{transform:translateX(9dvh) rotate(12deg)}to{transform:translate(-12dvh,106dvh) rotate(12deg)}}
+ @keyframes snowfall{50%{transform:translate(-4vw,53dvh)}to{transform:translateY(106dvh)}}
+ @keyframes gust{50%{transform:translate(53vw,-6dvh) rotate(260deg)}to{transform:translateX(106vw) rotate(520deg)}}
+}
+.commands progress{width:min(70%,420px);height:.5em;accent-color:var(--gold)}
+.open:has(.talk) .matchbill{gap:.42em}
+.open:has(.talk) .preparation .stack{gap:.32em}
+.results-feed button{width:100%;font-size:1em;padding:.15em}
+.results-feed button.highlight b{text-decoration:underline;text-underline-offset:.2em}
+.results-feed.review>div{animation:none}
+@media(min-aspect-ratio:108/100){
+ #controls .grid:has(>button:nth-child(4)){width:74%}
+ #controls .grid:has(>button:nth-child(4)) button{font-size:clamp(14px,min(3.05vw,4.6dvh),28px)}
 }

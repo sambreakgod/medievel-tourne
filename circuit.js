@@ -73,7 +73,8 @@ function eventRules(i,trial=false){
  // The opponent's form matters inside each division, but a weak draw cannot
  // bypass its standard and even the hardest opponent can be beaten.
  const floor=(final?[0,86,108,118]:trial?[57,78,96,108]:[31,48,65,78])[rank]
- const form=Math.round((rival.ratings[i]-(34+rank*11))/3)
+ const champion=rival.id===a.league.holder
+ const form=Math.round((rival.ratings[i]-(34+rank*11))/3)+(champion?4:0)
  const target=Math.min(120,Math.max(floor,floor+Math.min(5,form)))
  const name=final&&rank===3?'King’s Tournament':trial&&!final?venue()+' Trial':eventName()
  return {rival,hard,final,name,target,minimum:[0,50,65,75][rank],energy:hard?35:25,health:hard?8:5,loss:hard?14:10,
@@ -108,7 +109,8 @@ function awardVictory(i,event){
 function promote(i){
   const a=s.stats[i]
   a.rank++
-  a.road=newRoad()
+  a.road=a.reserve?.[a.rank]||newRoad()
+  if(a.reserve)delete a.reserve[a.rank]
   const title=tiers[a.rank]+' licence earned!'
   remember('licence'+i+'-'+a.rank,title,sports[i]+' · '+a.careerWins+' career wins')
   return title

@@ -1,6 +1,6 @@
 // Project the original 320 × 180 hit coordinates into the full-screen world.
 // The transparent input canvas in theme.css uses the same width and height.
-function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
+function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank,conditions}){
  const {width,half,angle,ground,root,actors,shadowOf,batch,bush,rail,cottage,barrel,
   box,tube,disc,leaf,person,horse,shield,rand,choose,cream,gold,red,blue,green,
   iron,steel,navy,timber,wood,orange}=k
@@ -12,7 +12,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
  const rival=guest?coats[guest.coat]:hero.coat===1?red:blue
  const metal=metals[hero.item]??steel
  const course=trial&&(i===1||i===4),range=i===0||i===3
- countryside(k,{horizon:28,grass:brawl?0x9f5862:[0xb77c42,0x80bd3f,0x88bfa6,0xbd7480][rank],night:brawl||rank===3})
+ countryside(k,{horizon:28,grass:brawl?0x9f5862:[0xb77c42,0x80bd3f,0x88bfa6,0xbd7480][rank],night:brawl||conditions?.night})
  if(rank===3)k.sun.intensity=2.15
  // Keep a clear silhouette behind the action and track markers.
  const back=Y(66)
@@ -38,6 +38,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
   const x=(rand()-.5)*width
   leaf(root,choose(rank===0?[0xd69354,0xb26132]:[0xe19e54,0xffd27c]),x,.09,ground(49+rand()*34),.7,.04,.43)
  }
+ arenaClimate(k,conditions,back)
  function at(node,u,v){
   node.position.set(X(u),0,ground(Y(v)))
  }
@@ -109,7 +110,10 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
     g.visible=j!==a.lane
     lift(g,116+80*j,92+sin(a.t*3+j)*17)
    })
-   arms.torso.rotation.z=(a.pull||0)*.23
+   const recoil=a.recoil||0
+   arms.torso.rotation.z=(a.pull||0)*.23-recoil*.15
+   arms.torso.rotation.y=recoil*(i===3?.64:.2)
+   arms.torso.rotation.x=recoil*.18
    arms.bowArm.rotation.x=-(a.pull||0)-.38
    weapon.visible=!!a.shot
    if(a.shot){
@@ -131,6 +135,9 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
    if(a.x==null)return
    at(left.g,a.x,157)
    at(right.g,320-a.x,143)
+   const jolt=a.points>=40?Math.sin(Math.min(1,a.after*4)*PI):0
+   left.mounted.rotation.x=-.39*jolt
+   left.g.rotation.z=-.06*jolt
    const offset=a.points>68?a.after:0
    right.mounted.position.set(0,2.58+(115*offset-210*offset*offset)/10,-offset*9)
    right.mounted.rotation.x=-offset*3
@@ -150,6 +157,9 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
    left.g.scale.setScalar((trial?16:14.6)*scale)
    left.weapon.rotation.x=a.swing
    right.weapon.rotation.x=a.strike
+   right.torso.rotation.z=(a.hit||0)*.34
+   right.torso.rotation.x=(a.hit||0)*-.38+.09*sin(a.t*3)
+   right.g.position.x+=(a.hit||0)*11*ux
    right.weapon.rotation.z=a.tilt||0
    left.torso.rotation.x=a.lean||0
    left.torso.rotation.y=a.block?-.58:0
@@ -189,6 +199,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
   return a=>{
    if(!a.fences)return
    lift(me.g,78,163-a.height,163)
+   me.g.rotation.z=(a.pitch||0)+(a.bump||0)*.15
    rivals.forEach(({g},j)=>lift(g,a.riders[j].x,124+j*14-a.riders[j].jump,124+j*14))
    fences.forEach((f,j)=>{
     f.visible=j<a.fences.length

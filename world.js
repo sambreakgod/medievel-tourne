@@ -76,10 +76,20 @@ function weeklyWorld(match){
  const joke=jokes[roll(jokes.length)]
  if(match){
   const {entry,i}=match
-  publish(s.hero.name+(entry.win?' triumphs':entry.draw?' draws':' falls short')+' at the '+entry.name,
+  publish(seasonHeadline(entry),
    sports[i]+' · '+s.hero.name+' '+entry.score+' – '+entry.target+' '+entry.rival+'. '+joke,
    [report,...departures].join(' '))
  }else publish(winner.name+' steals the show',report+' '+joke,departures.join(' '))
+ if(week()===1){
+  const titles=s.stats.flatMap((a,i)=>{
+   const last=a.league
+   if(!last?.games.some(Boolean))return []
+   const winner=ordered(last)[0]
+   const headline=last.dethroned?s.hero.name+' dethrones '+last.dethroned:winner.name+' takes the '+tiers[last.rank]+' title'
+   return [sports[i]+' · '+headline+'.'+(last.relegated?' '+s.hero.name+' goes down to '+tiers[a.rank]+'.':'')]
+  })
+  if(titles.length)w.issues[0].extra=titles.join(' ')+' '+w.issues[0].extra
+ }
  if(w.pending&&w.pending.expires<=s.week)w.pending=null
  if(s.week>=w.nextEvent){
   const index=w.lastEvent<0?roll(encounters.length):(w.lastEvent+1+roll(encounters.length-1))%encounters.length
@@ -149,9 +159,12 @@ function letter(){
 function profile(r,back){
  const [trait,quote]=traits[r.trait]
  page({place:"challenger",hero:r},()=>`<div class="row player">${portrait(r)}<span>${r.name}<br><small>Age ${r.age} · ${r.age>=40?'Retired':trait}</small></span></div>
+ ${r.age<40?btn(r.challengeSeason===seasonIndex()?'Challenged this season':'Issue challenge',()=>challengeList(r,()=>profile(r,back)),'red',r.challengeSeason===seasonIndex()):''}
  <hr><p>${quote}</p><h3>Specialty · ${sports[r.specialty]}</h3>
  <small>Sport · Rating · Your wins and losses</small>
  ${sports.map((name,i)=>`<div class="row fixture"><span>${name}</span><span>${r.ratings[i]} &nbsp; ${r.duels[i].join('–')}</span></div>`).join('')}
+ ${Object.entries(r.meetings||{}).sort((a,b)=>b[1].week-a[1].week).map(([i,m])=>
+  '<small>'+dateLine(m.week)+' · '+sports[i]+' '+m.score+'–'+m.target+(m.reply>=0?' · '+responses[m.reply][0]:'')+'</small>').join('')}
  ${rivalSocial(r,back)}<hr>${btn('Back',back)}`)
 }
 function league(){
@@ -164,11 +177,11 @@ function league(){
  },i=>board(i,league))}</div>`)
 }
 function duels(){
- const past=[...s.world.roster,...s.world.retired].filter(r=>r.duels.some(([w,l])=>w+l))
+ const past=[...s.world.roster,...s.world.retired].filter(r=>r.meetings||r.duels.some(([w,l])=>w+l)).sort((a,b)=>Math.max(...Object.values(b.meetings||{}).map(m=>m.week),-1)-Math.max(...Object.values(a.meetings||{}).map(m=>m.week),-1))
  page('duels',()=>header()+`<div class="row"><h2>Head to head</h2>${btn('Back',league)}</div>
  <div class="stack">${past.map(r=>{
   const count=r.duels.reduce(([x,y],[w,l])=>[x+w,y+l],[0,0])
-  return btn(r.name+' · '+count.join('–')+(r.age>=40?' (retired)':''),()=>profile(r,duels))
+  return btn(r.name+' · '+count.join('–')+(r.age>=40?' (retired)':r.bond>=2?' · Friend':r.bond<=-2?' · Bitter rival':''),()=>profile(r,duels))
  }).join('')||'Compete to meet your first rival.'}</div>`)
 }
 function board(i,back=()=>sport(i),offset=0){

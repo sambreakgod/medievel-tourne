@@ -207,12 +207,7 @@ function rivalSocial(r,back){
  const bondLevel=r.bond||0
  const label=bondLevel>=2?'Friend':bondLevel<=-2?'Bitter rival':'Acquaintance'
  function change(delta){
-  r.bond=Math.max(-3,Math.min(3,bondLevel+delta))
-  if(r.bond===2&&!r.friend){
-   r.friend=true;s.friends++
-   remember('ally'+r.id,'From foe to friend',r.name+' joined your circle.')
-  }
-  if(r.bond===-2)remember('feud'+r.id,'A bitter rivalry',r.name+' challenged your honour.')
+  adjustBond(r,delta)
   s.joy=cap(s.joy+(delta>0?8:-4))
   if(!advance())profile(r,back)
  }

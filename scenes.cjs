@@ -108,7 +108,7 @@ const assert=require('node:assert/strict')
   for(let rank=0;rank<4;rank++){
    await p.evaluate(rank=>{s.stats[2].rank=rank;s.stats[2].item=rank;sport(2)},rank)
    await check('sport2')
-   assert.equal(await p.locator('.lineup small').innerText(),['Muddy Meadows','Market Green','Highcourt Keep','The Golden Lists'][rank])
+   assert.equal(await p.locator('.lineup small').innerText(),'Willowford Open · '+['Muddy Meadows','Market Green','Highcourt Keep','The Golden Lists'][rank])
    await p.getByRole('button',{name:/^Compete/}).tap()
    await check('match')
    assert.equal(await p.locator('body').getAttribute('data-rank'),String(rank))
