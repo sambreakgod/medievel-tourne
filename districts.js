@@ -2,10 +2,11 @@
 // world offset and its position down the screen (0–100). Models stay in proportion.
 const districts3D=(()=>{
  let renderer,camera,active,view,frame,previous=0,aspect=0,elapsed=0
- let context,state,lastPose
+ let context,state,lastPose,cheeredAt=-Infinity
  const repaint=requestAnimationFrame.bind(window),cancel=cancelAnimationFrame.bind(window)
  // A single reusable backdrop keeps the arena and crowd out of every action frame.
  const layered=new Set(['title','lists','village','match','pit'])
+ const usesBackdrop=location=>layered.has(location.place)||location.rank!=null
  const backdrop=document.createElement('canvas')
  backdrop.className='backdrop'
  backdrop.setAttribute('aria-hidden','true')
@@ -17,6 +18,8 @@ const districts3D=(()=>{
   cancel(frame)
   view?.classList.remove("live")
   state={}
+  elapsed=0
+  cheeredAt=-Infinity
   lastPose=null
   active=null
   view=null
@@ -28,7 +31,7 @@ const districts3D=(()=>{
   // Keep the fractional deadline on high-refresh displays. Comparing a rounded
   // interval against the last frame can skip every second refresh at 60 Hz.
   const interval=1000/(game||context.place==='pit'?60:30)
-  if(previous&&(now<nextPaint-1||(game&&state===lastPose)))return
+  if(previous&&(now<nextPaint-1||(game&&state===lastPose&&elapsed-cheeredAt>1.25)))return
   // Never queue another animation frame while the GPU is still busy.
   const gl=renderer.getContext()
   if(pending){
@@ -55,7 +58,9 @@ const districts3D=(()=>{
   nextPaint=previous&&now-nextPaint<interval?nextPaint+interval:now+interval
   previous=now
   lastPose=state
-  for(const animate of active.animations)animate(game?state.t||0:elapsed,state)
+  const showTime=motion.matches?2:elapsed
+  const cheer=motion.matches?0:Math.max(0,1-(elapsed-cheeredAt)/1.25)
+  for(const animate of active.animations)animate(game?state.t||0:showTime,state,showTime,cheer)
   active.move?.(state)
   for(const update of active.contacts)update()
   if(active.actors&&backdropScene!==active){
@@ -138,7 +143,7 @@ const districts3D=(()=>{
    motion.addEventListener('change',refresh)
   }
   view=el
-  if(layered.has(location.place))el.prepend(backdrop,renderer.domElement)
+  if(usesBackdrop(location))el.prepend(backdrop,renderer.domElement)
   else{
    backdrop.remove()
    el.prepend(renderer.domElement)
@@ -176,11 +181,11 @@ const districts3D=(()=>{
    node.position.set(x,y,z)
    node.userData={p:[],n:[],c:[],i:[]}
    parent.add(node)
-   if(animate)animations.push((t,pose)=>animate(node,t,pose))
+   if(animate)animations.push((t,pose,time,cheer)=>animate(node,t,pose,time,cheer))
    return node
   }
   const root=batch(scene)
-  const actors=layered.has(location.place)?batch(scene):null
+  const actors=usesBackdrop(location)?batch(scene):null
   const shadows=[],contacts=[]
   // Only promote whole models in front of the scenery. Nested moving parts
   // of fixed structures keep a copy of their parent's local coordinate frame.
@@ -318,25 +323,42 @@ const districts3D=(()=>{
    for(let x=-half-5;x<half+5;x+=2+rand()*2)tree(x,26+rand()*2,.51+rand()*.67,true)
   }
   // Figures face local +Z. Hands, feet and weapons pivot with their joints.
-  function shield(g,x,y,z,c,k=1){
+  function blazon(g,x,y,z,k,id){
+   const c=trims[id?.trim??1]
+   if(id?.crest===1){
+    for(let n=0;n<4;n++)box(g,c,x,y,z,.22*k,1.43*k,.09*k,0,0,n*PI/4)
+    disc(g,c,x,y,z,.45*k,.12*k)
+   }else if(id?.crest===2){
+    box(g,c,x,y,z,.92*k,.92*k,.1*k,0,0,.785)
+    box(g,coats[id.coat],x,y,z+.06*k,.44*k,.44*k,.1*k,0,0,.785)
+   }else if(id?.crest===3){
+    box(g,c,x,y-.27*k,z,1.07*k,.35*k,.12*k)
+    for(let i=-1;i<=1;i++)box(g,c,x+i*.43*k,y+.06*k,z,.25*k,.72*k,.11*k,0,0,-i*.32)
+   }else{
+    box(g,c,x,y,z,.26*k,1.35*k,.1*k)
+    box(g,c,x,y+.12*k,z,1.22*k,.25*k,.1*k)
+   }
+  }
+  function shield(g,x,y,z,c,k=1,id){
    disc(g,gold,x,y,z,.93*k,.24*k)
    disc(g,c,x,y,z+.12*k,.8*k,.12*k)
-   box(g,cream,x,y,z+.2*k,.26*k,1.35*k,.1*k)
-   box(g,cream,x,y+.12*k,z+.21*k,1.22*k,.25*k,.1*k)
-   disc(g,gold,x,y,z+.3*k,.21*k)
+   blazon(g,x,y,z+.23*k,k,id)
+   if(!id?.crest)disc(g,gold,x,y,z+.3*k,.21*k,.12*k)
   }
-  function sword(g,x,y,z,k){
+  function sword(g,x,y,z,k,edge=steel){
    tube(g,timber,x,y+.52*k,z,.12*k,1.04*k)
    ball(g,gold,x,y,z,.19*k)
    box(g,gold,x,y+.98*k,z,1.08*k,.2*k,.3*k)
-   box(g,steel,x,y+2*k,z,.34*k,2*k,.16*k)
+   box(g,edge,x,y+2*k,z,.34*k,2*k,.16*k)
    box(g,cream,x-.14*k,y+2*k,z+.08*k,.08*k,2*k,.06*k)
-   tube(g,steel,x,y+3.21*k,z,.24*k,.45*k,0,4)
+   tube(g,edge,x,y+3.21*k,z,.24*k,.45*k,0,4)
   }
   function person(parent,c,action,phase=0,identity){
    let weapon,bowArm
    const knight=action==='sword'||action==='ride',walking=action==='walk'
    const skin=complexions[identity?.skin]||choose([0xffb676,0xde824d,0x995130])
+   const level=identity?.item,metal=metals[level]??steel,trim=trims[identity?.trim??0]
+   const dressed=level!=null
    const torso=batch(parent,0,0,0,(o,t)=>{
     o.position.y=.06*sin(t*3+phase)+(walking?.14*Math.abs(sin(6*t)):0)
     if(action==='sword')o.rotation.x=.08+.18*sin(t*3.3+phase)
@@ -346,6 +368,18 @@ const districts3D=(()=>{
    tube(torso,timber,0,1.29,0,.81,.29)
    box(torso,gold,0,1.3,.78,.4,.3,.14)
    ball(torso,skin,0,3.04,0,1.02,1.07,.99)
+   if(dressed){
+    tube(torso,trim,0,.87,0,.845,.14)
+    blazon(torso,0,1.87,.736,.43,identity)
+    box(torso,c,0,1.5,-.72,1.62,1.85,.14,.19)
+    box(torso,trim,0,.62,-.91,1.62,.16,.15,.19)
+    if(level>0)tube(torso,metal,0,2.22,0,.82,.24,.64)
+    if(level>=2)for(const d of [-1,1]){
+     box(torso,metal,d*.53,1.8,.46,.2,.77,.24,0,d*.55,d*.19)
+     ball(torso,trim,d*.86,2.23,0,.43,.17,.51)
+    }
+    if(level===3)for(const d of [-1,1])tube(torso,metal,d*.93,2.41,0,.14,.46,.02)
+   }
    for(const side of [-1,1]){
     const foot=batch(parent,side*.4,1.15,0,walking?(o,t)=>o.rotation.x=side*sin(6*t)*.61:null)
     box(foot,navy,0,-.5,0,.51,.88,.57)
@@ -353,47 +387,70 @@ const districts3D=(()=>{
     if(action==='ride')foot.rotation.z=side*.91
     ball(torso,dark,.38*side,3.01,.919,.1,.16,.07)
     ball(torso,0xff8163,.56*side,2.75,.84,.16,.086,.065)
-    ball(torso,knight?steel:c,side*.78,2.07,0,.38)
+    ball(torso,dressed||knight?metal:c,side*.78,2.07,0,.38)
     if(action!=='sword'||side===1){
      const arm=batch(torso,.8*side,2,0,walking?(o,t)=>o.rotation.x=-side*sin(t*6)*.6:action==='bow'&&side===1?(o,t)=>o.rotation.x=-.6-.5*sin(3*t):null)
+     if(action==='salute'&&side===1)animations.push(t=>{
+      arm.rotation.z=.62+1.38*Math.min(1,t*1.48)+.08*sin(5*t)
+      arm.rotation.x=-.42
+     })
      if(side===1)bowArm=arm
      arm.rotation.x=action==='bow'?-1.44:knight?-1.02:-.26
      ball(arm,knight?iron:c,0,-.39,0,.27,.62,.28)
-     ball(arm,knight?steel:skin,0,-.98,0,.29)
+     ball(arm,knight?metal:skin,0,-.98,0,.29)
     }
    }
    if(knight){
     ball(torso,steel,0,3.31,-.13,1.18,1.22,1.09)
     tube(torso,iron,0,3.38,0,1.21,.27)
-    tube(torso,steel,0,3.64,0,1.24,.33,1.12)
+    tube(torso,metal,0,3.64,0,1.24,.33,1.12)
     box(torso,gold,0,3.26,1.08,.19,.89,.25)
     ball(torso,gold,0,4.5,0,.24)
     ball(torso,c,0,4.87,-.33,.33,.4,.78,.38)
     ball(torso,c,0,4.69,-1.02,.24,.27,.66,-.56)
     if(action==='sword'){
-     shield(torso,1,1.72,1.12,c)
+     shield(torso,1,1.72,1.12,c,1,identity)
      const hand=batch(torso,-.82,2,0,(o,t)=>o.rotation.x=.42+.98*sin(3.3*t+phase))
      ball(hand,steel,0,.12,.61,.31)
      weapon=hand
-     sword(hand,0,-.38,.62,1.14)
+     sword(hand,0,-.38,.62,1.14,metal)
     }
    }else{
-    ball(torso,locks[identity?.hair]||timber,0,3.34,-.29,1.13,1.02,.94)
-    if(identity&&action==='portrait'){
-     for(let j=-2;j<=2;j++)ball(torso,locks[identity.hair],j*.39,3.85-.1*Math.abs(j),.62,.39,.45,.36)
-     for(const side of [-1,1])ball(torso,locks[identity.hair],side*.94,3.28,.29,.27,.5,.42)
+    const hair=identity?hairColour(identity):timber
+    ball(torso,hair,0,3.34,-.29,1.13,1.02,.94)
+    if(identity&&(dressed||action==='portrait')){
+     const style=identity.style||0
+     if(style===1){
+      for(let j=0;j<10;j++)ball(torso,hair,.88*cos(.63*j),3.77+.14*sin(j*4),.69*sin(.63*j),.44)
+      for(let j=-1;j<=1;j++)ball(torso,hair,j*.48,4.09,0,.53)
+     }else if(style===3){
+      ball(torso,hair,0,4.41,-.61,.58,.54,.53)
+      tube(torso,trim,0,4.18,-.61,.51,.17)
+      ball(torso,hair,0,3.91,.16,1,.42,.69)
+     }else{
+      for(let j=-2;j<=2;j++)ball(torso,hair,j*.39,3.85-.1*Math.abs(j)+.08*j,.59,.39,.45,.36)
+      if(style===2)for(let j=0;j<6;j++)ball(torso,j===4?trim:hair,.96+.11*sin(j*3),3.28-j*.32,.11+j*.11,.31,.35,.36)
+     }
+     for(const side of [-1,1]){
+      ball(torso,hair,side*.94,3.28,.29,.27,.5,.42)
+      ball(torso,hair,side*.37,3.29,.92,.21,.054,.065,0,0,.13*side)
+      if(identity.age>=34)ball(torso,0xe9d7cc,side*1.04,3.22,.46,.16,.29,.21)
+      if(identity.beard===1||identity.beard===2)ball(torso,hair,side*.23,2.64,.92,.29,.115,.14,0,0,-.27*side)
+      if(identity.beard===2)ball(torso,hair,side*.51,2.47,.61,.4,.46,.35)
+     }
+     if(identity.beard>=2)ball(torso,hair,0,2.29,.8,identity.beard===2?.59:.28,.4,.25)
      ball(torso,skin,0,2.77,.99,.11)
      beam(torso,timber,-.17,2.53,.88,.17,2.53,.88,.04)
-     return {torso}
+    }else{
+     tube(torso,c,0,3.74,0,1.31,.25,1.21)
+     tube(torso,c,0,4.08,0,1.04,.77,.54)
+     ball(torso,gold,-.74,4.36,0,.19,.65,.19,0,0,.53)
     }
-    tube(torso,c,0,3.74,0,1.31,.25,1.21)
-    tube(torso,c,0,4.08,0,1.04,.77,.54)
-    ball(torso,gold,-.74,4.36,0,.19,.65,.19,0,0,.53)
     if(action==='bow'){
      const bow=batch(torso,-.7,2.01,1.26)
      for(let j=0;j<6;j++){
       const a=-1.35+j*.45
-      beam(bow,wood,0,sin(a)*1.55,cos(a)*1.13-1,0,sin(a+.45)*1.55,cos(a+.45)*1.13-1,.095)
+      beam(bow,dressed?metal:wood,0,sin(a)*1.55,cos(a)*1.13-1,0,sin(a+.45)*1.55,cos(a+.45)*1.13-1,.095)
      }
      box(bow,cream,0,0,-.78,.038,3.04,.04)
      beam(bow,dark,0,0,-1.14,0,0,.95,.046)
@@ -401,7 +458,7 @@ const districts3D=(()=>{
    }
    return {torso,weapon,bowArm}
   }
-  function horse(parent,c,coat,run=false,lance=true){
+  function horse(parent,c,coat,run=false,lance=true,identity){
    const mane=0x482331
    const body=batch(parent,0,0,0,run?(o,t)=>{o.position.y=.27*Math.abs(sin(t*8));o.rotation.x=.065*sin(t*8)}:null)
    ball(body,coat,0,2.25,0,1.12,1.14,2.34)
@@ -425,13 +482,14 @@ const districts3D=(()=>{
     beam(head,timber,side*.7,1.58,1.82,side*.76,1.48,-1.5,.063)
     ball(head,gold,.79*side,1.71,1.64,.16)
     box(body,c,side*1.01,2.38,0,.22,1.59,2.16)
-    box(body,gold,side*1.02,1.63,0,.23,.16,2.21)
-    box(body,cream,side*1.15,2.36,0,.13,.58,.58,.75)
+    box(body,trims[identity?.trim??0],side*1.02,1.63,0,.23,.16,2.21)
+    box(body,metals[identity?.item]??cream,side*1.15,2.36,0,.13,.76,.76,.75)
+    if(identity?.item)for(let j=-1;j<=1;j++)tube(body,metals[identity.item],side*1.12,1.45,j*.65,.15,.4,.09)
    }
    if(run){
     const rider=batch(body,0,2.58,0)
     rider.scale.setScalar(.86)
-    person(rider,c,'ride')
+    person(rider,c,'ride',0,identity)
     if(!lance)return rider
     beam(body,gold,.75,3.98,.64,.75,4.1,9.5,.105)
     for(let j=0;j<7;j++)beam(body,c,.75,4+.014*j,1.6+j,.75,4+.014*j,2.1+j,.117)
@@ -806,7 +864,7 @@ const districts3D=(()=>{
    else arena()
   }else{
    const kit={T,actors,foreground,shadowOf,angle,width,half,depth,ground,scene,sun,root,batch,model,animations,rand,choose,
-    box,tube,disc,beam,ball,leaf,flag,tree,bush,tower,cottage,market,rail,barrel,shield,person,sword,horse,target,
+    box,tube,disc,beam,ball,leaf,flag,tree,bush,tower,cottage,market,rail,barrel,blazon,shield,person,sword,horse,target,
     red,blue,navy,gold,cream,timber,wood,dark,stone,iron,steel,green,teal,violet,orange,hues,foliage}
    if(location.place==='match')move=matchScene(kit,location)
    else move=careerScene(kit,location)
@@ -831,5 +889,8 @@ const districts3D=(()=>{
  function clash(player,opponent){
   if(context.place==='pit')state={player,opponent,at:elapsed}
  }
- return {show,stop,action,clash}
+ function cheer(){
+  if(context.place==='match'&&!motion.matches)cheeredAt=elapsed
+ }
+ return {show,stop,action,clash,cheer}
 })()

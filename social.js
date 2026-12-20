@@ -186,7 +186,7 @@ function ceremony(i,msg=''){
   remember(null,'Wedding bells',story)
   if(!advance())contact(i,story)
  }
- page('wedding',()=>header()+`<article class="paper"><div class="edition">✦ &nbsp; Wedding invitation &nbsp; ✦</div><h2 class="player">${escapeText(s.hero.name)} &amp; ${p.name}</h2>
+ page({place:'wedding',hero:p},()=>header()+`<article class="paper"><div class="edition">✦ &nbsp; Wedding invitation &nbsp; ✦</div><h2 class="player">${escapeText(s.hero.name)} &amp; ${p.name}</h2>
  <p>One week · Household upkeep increases by 2g per week. Your anniversary falls in week ${week()} each season.</p>
  ${msg}</article><div class="stack">${btn('Oak grove ceremony · 25g',()=>marry(25),'red')}${btn('Great hall · 80g · +8 fame',()=>marry(80))}${btn('Back',()=>contact(i))}</div>`)
 }

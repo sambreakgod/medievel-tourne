@@ -23,20 +23,22 @@ function countryside(k,{horizon=26,grass=0x85c744,night=false}={}){
  for(let x=-half-4;x<half+4;x+=4+rand()*3)bush(x,horizon+5+rand()*2,1+rand()*2)
 }
 
-function careerScene(k,{place,hero,roll,mount,home,choices}){
+function careerScene(k,context){
+ const {place,hero,roll,mount,home,choices,rank}=context
  const {width:w,half,depth,ground,root,model,batch,rand,choose,box,tube,disc,beam,ball,leaf,
   flag,tree,bush,tower,cottage,market,rail,barrel,shield,person,sword,horse,target,
   red,blue,navy,gold,cream,timber,wood,dark,stone,iron,steel,green,teal,violet,orange,hues}=k
  const {sin,cos,PI}=Math
  const title=place==='title',wide=w>=108
  const festival=!!choices
- const night=['inn','ale','alley','dice','pit','brawl','memories','press','forge'].includes(place)
+ const night=rank===3||['inn','ale','alley','dice','pit','brawl','memories','press','forge'].includes(place)
  const sport=place.startsWith('sport')?Number(place.at(-1)):-1
  const outdoor=title||festival||wide
- const horizon=outdoor?29:21
+ const horizon=rank!=null?(wide?31:12):outdoor?29:21
  const x=title?0:wide?w*.227:0,y=title?72:wide?72:37
  const size=title?Math.min(w/36,2.85):wide?Math.min(3.65,w/41):Math.min(1.57,w/30)
- countryside(k,{horizon,night,grass:night?0x886080:0x83ce49})
+ countryside(k,{horizon,night,grass:[0xbe8246,0x86bc41,0xc9b599,0xb66779][rank]??(night?0x886080:0x83ce49)})
+ if(place==='wardrobe'||rank!=null)return presentation(k,context,cup,x,y,size,wide)
  function clearing(cx,row,r,d,color=0xf5c16e){
   const m=model(cx,row)
   m.scale.set(r,1,d*depth)
@@ -323,7 +325,7 @@ function careerScene(k,{place,hero,roll,mount,home,choices}){
   if(place==='creator')citizen(0)
   else{
    citizen(-2.57)
-   citizen(2.57,s?.hero)
+   citizen(2.57,context.companion||s?.hero)
   }
   for(const d of [-1,1])bush(x+6*d*size,y+1,1.54*size)
  }

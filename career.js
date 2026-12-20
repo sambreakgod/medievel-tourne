@@ -12,6 +12,7 @@ const eventName=()=>finalWeek()?'Season Championship':venue()+' Open'
 const payout=a=>30+20*a.rank+(finalWeek()?50:venue()===towns[s.hero.town]?10:0)
 
 function portrait(hero){
+ if(hero.style!=null||hero===s?.hero)return heraldicPortrait(hero===s?.hero?{...hero,age:age()}:hero)
  const n=hero.skin*4+hero.hair
  return `<span aria-hidden="true" class="portrait" style="${atlasCell(n)};--coat:${coats[hero.coat]}"></span>`
 }
@@ -94,7 +95,7 @@ function visit(place,msg=''){
 
   if(place===1||place===3){
    const ids=place===1?[0,1,2,3]:[4]
-   return '<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
+   return btn('My champion',()=>wardrobe(()=>back()))+'<p>Upgrade equipment for +4 per level.</p>'+ids.map(i=>{
     const level=s.stats[i].item
     return btn(gear[i]+' '+level+'/3 · '+(level===3?'Max':25*(level+1)+'g'),()=>upgrade(i,back))
    }).join('')+(place===3?btn('My horses',()=>stable(),'red')+btn('Riding lesson',()=>trainingSport(4,undefined,'',()=>back())):'')
@@ -103,7 +104,7 @@ function visit(place,msg=''){
    btn('Visit tavern · 5g · 1 week',()=>{if(s.gold<5)return back('Short on gold!');s.gold-=5;s.friends++;s.joy=cap(s.joy+35);if(!advance())back('You made a friend over turnip stew.')})+
    (!s.estate.contract&&s.friends>=2&&!(s.estate.banned[0]>s.week)?btn('Sign with Turnip Guild<br><small>10g + 6g/week · 1 win in 12 weeks</small>',()=>{sign(0);back()}):'')+
    btn('Compare sponsors',contracts)
-  return property(back)+btn('Rest · 1 week',rest)+
+  return btn('My champion',()=>wardrobe(()=>back()))+property(back)+btn('Rest · 1 week',rest)+
    btn('Work the fields · +15g · 1 week',()=>{if(s.energy<15)return back('Rest first.');s.energy-=15;s.gold+=15;if(!advance())back()})+
    btn('Retire at age '+age(),()=>page('honours',()=>'<h2>End this career?</h2><div class="stack">'+btn('Enter Hall of Fame',retire,'red')+btn('Keep playing',()=>back())+'</div>'))
  }

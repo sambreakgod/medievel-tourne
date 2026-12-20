@@ -5,7 +5,7 @@ const stages=['art/country.webp','art/festival.webp','art/helms.webp','art/twili
  image.src=src
  return image
 })
-function scenery(c,i){
+function scenery(c,i,rank){
  c.scale(2,2)
  const ink='#201934',red='#db243a',gold='#ffca31',white='#fff7cf',brown='#99482a',blue='#2455c1',green='#19b467'
  const steel='#7385ae',silver='#c1d9f4',glint='#f6ffff',brass='#bb651f'
@@ -107,11 +107,22 @@ function scenery(c,i){
    const [top,height]=evening?[i===3?half+2:0,half-2]:stands?[0,image.height]:race?[625,629]:[0,623]
    b.drawImage(image,0,top,image.width,height,0,0,bg.width,bg.height)
    const light=b.createLinearGradient(0,0,0,bg.height)
-   light.addColorStop(0,'#ed91451a')
+   light.addColorStop(0,['#a3462859','#ffcc1826','#2682f659','#6826ba88'][rank]||'#ed91451a')
    light.addColorStop(.54,'#fff5aa11')
    light.addColorStop(.80,'#88415a08')
    light.addColorStop(1,'#3116426e')
    b.fillStyle=light;b.fillRect(0,0,bg.width,bg.height)
+   if(rank>0){
+    for(const x of [33,bg.width-33]){
+     b.fillStyle=['',red,blue,'#771652'][rank]
+     b.fillRect(x-16,0,32,71)
+     b.fillStyle=gold
+     b.fillRect(x-16,64,32,5)
+     b.font='bold 27px sans-serif'
+     b.textAlign='center'
+     b.fillText(['','✦','⚜','♛'][rank],x,45)
+    }
+   }
    painted=true
   }
   if(painted)c.drawImage(bg,-Math.round(scroll*.22)/2,0,bg.width/2,180)

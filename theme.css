@@ -440,3 +440,25 @@ body[data-place=alley] .field .discipline{height:23%}
  .pit .pit-lobby{font-size:13px}
  .pit-lobby .grid{gap:0}
 }
+
+/* Matchday colours and the village fitting mirror. */
+body[data-rank="0"]{--sky:linear-gradient(#5c99b9,#ffe0a5 27%)}
+body[data-rank="1"]{--sky:linear-gradient(#189be6,#97eaff 19%,#fff29e 34%)}
+body[data-rank="2"]{--sky:linear-gradient(#3659be,#89ceff 19%,#ffc678 32%)}
+body[data-rank="3"]{--sky:linear-gradient(#171852,#883fb2 17%,#fa8494 32%)}
+.fitting{display:grid;grid-template-columns:1fr 1fr;gap:.68em 1em}
+.fitting label{min-width:0}
+body[data-place=wardrobe] label{color:#fff;font-size:.93em}
+body[data-place=wardrobe] select{font-size:1.14em;text-shadow:var(--text);text-overflow:ellipsis}
+body[data-place=wardrobe] .open{gap:.65em}
+.custom-face{background:none}
+.lineup>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.6em;font-size:1.11em;margin-top:.2em}
+.lineup b{font:1.6em/1 Jersey;color:var(--gold)}
+.lineup span{overflow-wrap:anywhere}
+.lineup span:first-child{text-align:right}
+.lineup span:last-child{text-align:left}
+@media(prefers-reduced-motion:no-preference){
+ .lineup span{animation:arrive .63s ease-out both}
+ .lineup span:last-child{--from:22px}
+ @keyframes arrive{from{opacity:0;translate:var(--from,-22px) 0}}
+}

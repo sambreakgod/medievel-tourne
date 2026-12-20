@@ -1,59 +1,42 @@
 // Project the original 320 × 180 hit coordinates into the full-screen world.
 // The transparent input canvas in theme.css uses the same width and height.
-function matchScene(k,{sport:i,trial,brawl,breed,hero}){
- const {width,half,angle,ground,root,actors,shadowOf,batch,tree,bush,rail,tower,cottage,barrel,
-  box,tube,beam,disc,ball,leaf,person,horse,shield,flag,rand,choose,cream,gold,red,blue,green,
-  iron,steel,navy,timber,wood,dark,orange,hues,T}=k
+function matchScene(k,{sport:i,trial,brawl,breed,hero,guest,rank}){
+ const {width,half,angle,ground,root,actors,shadowOf,batch,bush,rail,cottage,barrel,
+  box,tube,disc,leaf,person,horse,shield,rand,choose,cream,gold,red,blue,green,
+  iron,steel,navy,timber,wood,orange}=k
  const {sin,cos,PI}=Math
  const ux=Math.min(132,width)/320,uy=Math.max(.2,ux)
  const X=u=>(u-160)*ux,Y=v=>50+(v-90)*uy
  const scale=Math.sqrt(ux*uy)
  const color=coats[hero.coat],coat=breeds[breed]?.color||0xac5427
- const rival=hero.coat===1?red:blue
+ const rival=guest?coats[guest.coat]:hero.coat===1?red:blue
+ const metal=metals[hero.item]??steel
  const course=trial&&(i===1||i===4),range=i===0||i===3
- countryside(k,{horizon:28,grass:brawl?0x9f5862:range||course?0x8fcf46:0xeeb468,night:brawl})
+ countryside(k,{horizon:28,grass:brawl?0x9f5862:[0xb77c42,0x80bd3f,0x88bfa6,0xbd7480][rank],night:brawl||rank===3})
+ if(rank===3)k.sun.intensity=2.15
  // Keep a clear silhouette behind the action and track markers.
  const back=Y(66)
  if(brawl){
   for(const d of [-1,1])cottage(d*half*.61,back-5,Math.min(width/32,3),-.46*d,'inn',navy)
- }else if(range||course){
-  for(const d of [-1,1]){
-   tower(d*half*.57,34,1.26,blue)
-   for(let j=0;j<4;j++)tree(d*(half*.84+j*3),back-3+j*1.6,1.49+j*.2)
-  }
- }else{
-  for(const d of [-1,1])tower(d*half*.56,33,1.52,blue)
-  for(let j=0;j<3;j++){
-   const z=ground(back-9+j*2.3),h=7-j*1.98
-   box(root,wood,0,h/2,z,width+6,h,5)
-   for(let x=-half;x<half;x+=2.1){
-    const y=h+rand()*.7
-    tube(root,choose(hues),x,y+.81,z,.92,1.65,.55,7)
-    leaf(root,choose([0xf9ae76,0xc17449,0xffc389]),x,y+2.04,z,.83)
-    leaf(root,choose([timber,navy,red,gold]),x,y+2.51,z-.26,.88,.69,.87)
-   }
-  }
- }
- if(!course)rail(-half-3,half+3,back,3,true)
+  rail(-half-3,half+3,back,3,true)
+ }else leagueGround(k,rank,back,hero)
  for(const d of [-1,1]){
-  flag(root,half*.9*d,0,ground(back),d<0?red:blue,3.92)
   for(let j=0;j<6;j++)bush(d*half*(.43+.11*j),96-rand()*4,2+rand()*3)
   if(width>153)barrel(root,d*half*.87,ground(76),3)
  }
- if(range||course){
-  if(course){
-   const path=batch(root)
-   path.scale.set(half*.72,1,150)
-   tube(path,0xf6be66,0,.04,0,1,.07,1,24)
-  }else{
-   const field=batch(root,0,.02,ground(64))
-   field.scale.set(half*1.23,1,34)
-   tube(field,0xf0b865,0,0,0,1,.07,1,28)
+ if(!brawl&&rank>0){
+  const sand=[null,0xf2b95f,0xdab797,0xffcd80][rank]
+  const field=batch(root,0,.026,ground(65))
+  field.scale.set(half*(course?.73:1.4),1,course?82:38)
+  tube(field,sand,0,0,0,1,.04,1,40)
+  if(!course)for(const side of [-1,1]){
+   box(root,cream,0,.075,ground(65+side*15),width,.045,.32)
+   box(root,rank===3?red:wood,0,.075,ground(65+side*15)+side*.71,width,.045,.56)
   }
  }
  for(let n=0;n<width;n++){
   const x=(rand()-.5)*width
-  leaf(root,choose([0xe19e54,0xffd27c]),x,.09,ground(49+rand()*34),.7,.04,.43)
+  leaf(root,choose(rank===0?[0xd69354,0xb26132]:[0xe19e54,0xffd27c]),x,.09,ground(49+rand()*34),.7,.04,.43)
  }
  function at(node,u,v){
   node.position.set(X(u),0,ground(Y(v)))
@@ -73,11 +56,11 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   const {weapon,torso}=person(g,c,'sword',0,identity)
   return {g,weapon,torso}
  }
- function rider(c,skin,yaw,size=10){
+ function rider(c,skin,yaw,size=10,identity){
   const g=prop(size)
   g.rotation.y=yaw
   shadowOf(g,scale*size*(trial?1.5:3.2),scale*size*(trial?3:1.36))
-  const mounted=horse(g,c,skin,true,false)
+  const mounted=horse(g,c,skin,true,false,identity)
   return {g,mounted}
  }
  function bullseye(radius){
@@ -95,7 +78,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
  function axe(g){
   tube(g,timber,0,0,0,1.71,29)
   box(g,iron,0,10,0,12,6,4.5)
-  box(g,steel,6,10,0,5,12,4.7)
+  box(g,metal,6,10,0,5,12,4.7)
   box(g,cream,8.65,10,0,1,12.3,4.8)
   disc(g,gold,0,10,2.31,1.53)
  }
@@ -117,7 +100,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   else{
    box(weapon,gold,-12,0,0,25,1.4,1.4)
    box(weapon,red,-23,0,0,5,4,1.6)
-   tube(weapon,iron,-1,0,0,2.81,6,0,5,0,0,-PI/2)
+   tube(weapon,metal,-1,0,0,2.81,6,0,5,0,0,-PI/2)
   }
   return a=>{
    if(a.x==null)return
@@ -137,12 +120,12 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   }
  }
  if(i===1&&!trial){
-  const left=rider(color,coat,PI/2),right=rider(rival,0xf1b76c,-PI/2)
+  const left=rider(color,coat,PI/2,10,hero),right=rider(rival,0xf1b76c,-PI/2,10,guest)
   const mark=prop(13),lance=prop()
   shield(mark,0,0,0,blue)
   mark.rotation.x=-angle
-  box(lance,gold,25,0,0,51,2.38,2.38)
-  for(let j=0;j<5;j++)box(lance,j%2?red:cream,j*6,0,0,6,3.8,3.8)
+  box(lance,metal,25,0,0,51,2.38,2.38)
+  for(let j=0;j<5;j++)box(lance,j%2?color:trims[hero.trim??0],j*6,0,0,6,3.8,3.8)
   rail(-half-2,half+2,Y(149),uy*12)
   return a=>{
    if(a.x==null)return
@@ -159,7 +142,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   }
  }
  if(i===2){
-  const left=fighter(color,trial?2.66:1.08,hero),right=fighter(rival,trial?-.32:-1.12)
+  const left=fighter(color,trial?2.66:1.08,hero),right=fighter(rival,trial?-.32:-1.12,guest)
   return a=>{
    if(a.x==null)return
    at(left.g,a.x,trial?168:151)
@@ -193,7 +176,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
   }
  }
  if(i===4&&!trial){
-  const me=rider(color,coat,PI/2,9.7)
+  const me=rider(color,coat,PI/2,9.7,hero)
   const rivals=[rider(rival,0xc66937,PI/2,7.6),rider(hero.coat===2?orange:green,0x7e3c29,PI/2,8.1)]
   const fences=Array.from({length:7},()=>{
    const g=prop()
@@ -214,7 +197,7 @@ function matchScene(k,{sport:i,trial,brawl,breed,hero}){
    at(finish,a.finishX,164)
   }
  }
- const me=rider(color,coat,PI,10.4)
+ const me=rider(color,coat,PI,10.4,hero)
  if(i===1){
   const ring=prop()
   ring.rotation.x=-angle

@@ -38,6 +38,10 @@ Full-screen 3D scenes run from character creation through the Hall of Fame. In t
 
 The title screen, both main districts, sporting events and rooster pit cache the scenery while moving characters render separately. Sports and rooster bouts target up to 60 frames per second, with rendering resolution adjusted to the device. The game pauses scenery animation when the page is hidden. Reduced motion keeps career scenery still while preserving the movement needed to play all five sports and their trials. Browsers without WebGL use illustrated backdrops and the original canvas events with the same controls, scoring and save data.
 
+Open **Map → My champion** to customise your hair, facial hair, house colours and family crest. You can also get there from home, the blacksmith or the stables. Preview each sport’s current equipment and choose **Save look** to keep your changes for free. Your hair gradually turns silver as the seasons pass.
+
+The venue follows your league in each discipline. Start at Muddy Meadows, progress through Market Green and Highcourt Keep and reach the King’s Golden Lists. The match preview introduces both competitors. Strong rounds draw cheers and the winner raises a trophy after the match. The sound button also mutes music and crowd noise.
+
 Tap a label or the scenery around it. In the village, the stone archway leads to Dirty Alley and the market opens Social Life. In the arena, tap the practice field, jousting lane or royal box to choose one of three activities.
 
 - **Training** opens a 20-level course for each sport. Free practice covers both events in each sport.
