@@ -17,7 +17,7 @@ function icon(){
  sound.innerHTML=glyph(muted?'mute':'volume')
  sound.setAttribute('aria-pressed',String(!muted))
 }
-icon();sound.onclick=()=>{muted=!muted;localStorage.quiet=muted?'yes':'no';icon();beep()}
+icon();sound.onclick=()=>{muted=!muted;if(muted)stopProcession();localStorage.quiet=muted?'yes':'no';icon();beep()}
 let actions=[]
 function btn(label,fn,cls='',disabled=false){return `<button ${disabled?'disabled ':''}class="${cls}" data-i="${actions.push(fn)-1}">${label}</button>`}
 main.onclick=e=>{let b=e.target.closest('button');if(b&&!b.disabled){beep();actions[b.dataset.i]()}}
@@ -26,12 +26,16 @@ window.addEventListener('scroll',()=>{
  document.body.classList.toggle('reading',scrollY>16)
 },{passive:true})
 function page(location,render){
+ stopProcession()
  cancelAnimationFrame(frame); actions=[]
  const context=typeof location==='string'?{place:location}:location
  const {place}=context,home=place==='title'
  if(place==='estate')context.home=s.home
+ if(place==='garden'||place==='wedding')context.companion={...s.hero,age:age()}
  document.body.classList.toggle('landing',home)
  document.body.dataset.place=place
+ if(context.rank==null)delete document.body.dataset.rank
+ else document.body.dataset.rank=context.rank
  main.innerHTML=home?render():'<section class="panel">'+render()+'</section>'
  const panel=main.querySelector('.panel'),map=panel?.querySelector('.location-map')
  if(panel){
@@ -117,6 +121,7 @@ function districtMap(index){
  <div class="row"><h2>District map</h2>${btn('Back',districts[index][1])}</div>
  <div class="row player banner">${portrait(s.hero)}<span>${escapeText(s.hero.name)} of ${towns[s.hero.town]}<br><small>${socialTitle()} · ${s.estate.fame} fame</small></span>
  ${btn('Menu',title,'midnight')}</div>
+ ${btn('My champion',()=>wardrobe(()=>districtMap(index)),'red')}
  ${partner()?.upset?btn('Make amends with '+partner().name,()=>contact(s.social.partner)):''}
  ${s.world.pending?btn(emblem(12)+'Letter · '+encounters[s.world.pending.index][0],letter,'red mail'):''}
  <div class="grid offices">${districts.map(([name,open,icon],j)=>btn(emblem(icon)+name+(j===7&&s.world.unread?' ✦':''),open,j===index?'red':'midnight')).join('')}</div>
@@ -192,14 +197,16 @@ function sport(i,msg='',trial=false){
  }
  const l=a.league,n=l.games.length
  const seal=freshSeals(a).includes(venue())?'Already earned here this season':a.road.seals.includes(venue())?'Renew this seal for the finals':'New town seal available'
- page('sport'+i,()=>header()+`${sportHeading(i,sports[i],tiers[a.rank] + (a.won?' ♛':'')+' · '+nextGoal(a))}
+ const lineup=matchday('sport'+i,i,eligible(a)?rival:null)
+ page(lineup,()=>header()+`${sportHeading(i,sports[i],tiers[a.rank] + (a.won?' ♛':'')+' · '+nextGoal(a))}
  <div class="preparation"><div class="stack">
  ${final||!eligible(a)?'':'<div class="grid">'+btn('Open',()=>sport(i),'mode '+(!trial?'red':''))+btn('Town trial',()=>sport(i,'',true),'mode '+(trial?'red':''))+'</div>'}
  ${eligible(a)?`<div class="matchbill">
  <h3>${name}</h3>
+ ${introductions(i,rival)}
  ${final?`<p>Both events · Average the two scores, then add your bonus. Score at least ${event.minimum} raw in each.</p>`:trial?`<p>${trialNames[i]} · ${seal}</p>`:'<p>Win for licence progress. Enter a town trial to earn a seal too.</p>'}
  ${trial||final?'<small>'+trialTips[i]+'</small>':''}
- <div class="row player challenger">${portrait(rival)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
+ <div class="row player challenger">${portrait(lineup.guest)}<span>${rival.name} · ${traits[rival.trait][0]}<br><small>Age ${rival.age} · Record ${rival.duels[i].join('–')}</small></span></div>
  <div class="payout"><span>Beat ${target}</span><span>+${bonus(a)} bonus</span><span>${glyph('coin')}${prize}g</span></div>
  <small>Health cost · ${health} on a win, ${loss} on a loss</small>
  </div>`:''}
@@ -233,7 +240,7 @@ function finish(i,points,rounds=[],trial=false,firstLeg=null,monthly=false){
  const win=!low&&score>target
  const draw=!twoLeg&&score===target
  if(!draw)recordDuel(i,rival,win)
- const entry={name,rival:rival.name,week:s.week,score,target,rounds,win,draw,trial,final,monthly}
+ const entry={name,rank:a.rank,rival:rival.name,week:s.week,score,target,rounds,win,draw,trial,final,monthly}
  if(!twoLeg)playRound(a.league,entry)
  a.best=Math.max(a.best||0,score)
  a.history=[entry,...(a.history||[])].slice(0,5)

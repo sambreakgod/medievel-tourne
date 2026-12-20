@@ -3,13 +3,14 @@ function results(i,entry,msg,opponent){
  const a=s.stats[i]
  const outcome=entry.win?'Victory!':entry.draw?'Draw':'Defeat'
  const l=a.league
- page('report'+i,()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
+ const ceremony=matchday('report'+i,i,opponent,entry.rank)
+ page({...ceremony,outcome},()=>`<div class="result ${entry.win?'won':entry.draw?'tied':'lost'}">
  <div class="result-scene">${scene(i)}${emblem(entry.win?6:entry.draw?8:9)}<h2>${outcome}</h2></div>
  <h3>${sports[i]} · ${entry.name}</h3>
  <div class="scoreline player">
  <div>${portrait(s.hero)}${escapeText(s.hero.name)}</div>
  <strong>${entry.score} <small>vs</small> ${entry.target}</strong>
- <div>${portrait(opponent)}${entry.rival}</div>
+ <div>${portrait(ceremony.guest)}${entry.rival}</div>
  </div>
  <div class="rounds">${entry.rounds.map(round=>'<span>'+round+'</span>').join('')}</div>
  <div class="payout">${!entry.final&&!entry.monthly?`<span>League #${placeOf(l)}</span><span>${l.rows[0].pts} pts</span>`:''}<span>Personal best · ${a.best}</span></div>
@@ -23,7 +24,7 @@ function results(i,entry,msg,opponent){
    bit.style.cssText='left:'+Math.random()*98+'%;background:'+['#e23a4a','#ffbe27','#148674'][n%3]+';animation-delay:'+Math.random()*.65+'s'
    panel.append(bit)
   }
-  ;[523,659,784,1047].forEach((hz,n)=>setTimeout(()=>beep(hz),n*110))
+  matchMusic('win',entry.rank??a.rank)
  }
 }
 function play(i,practice=false,trial=false,firstLeg=null,options={}){
@@ -41,16 +42,19 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   'Swipe up and right to throw. Adjust the throw until the blade faces forward at impact.',
   'Jump each fence and sprint to the finish. Save stamina for the final stretch.'
  ]
- page({place:'match',hero:s.hero,sport:i,trial,brawl:!!brawl,breed:mount(i)?.type},()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
+ const fixture=!brawl&&!practice&&!drill
+ const venueInfo=brawl?{place:'match',sport:i,hero:s.hero}:matchday('match',i,fixture?event.rival:null)
+ page({...venueInfo,trial,brawl:!!brawl,breed:mount(i)?.type},()=>`<div class="brief"><div class="row">${tile(i)}<h2>${brawl?brawl.name:trial?trialNames[i]:sports[i]}</h2><small>${brawl?'1v1':drill?'Level '+drill.n:practice?'Practice':monthly?event.name:tiers[a.rank]}</small></div>
  <p>${brawl?'Attack an opening. Block or dodge each strike, then counter. One bout.':trial?trialTips[i]:drill&&i===2?'Attack openings, defend strikes, then counter. Win both bouts with health to spare.':tips[i]}</p><div id="round"></div></div>
  <canvas id="arena" width="640" height="360"></canvas><div class="commands"><div id="readout" aria-live="polite"></div>
  <div class="stack" id="controls"></div>${practice?'<hr>'+btn('Leave practice',()=>onPractice('')):''}</div>`)
+ if(fixture&&firstLeg===null)matchMusic('entry',a.rank)
  const canvas=document.querySelector('#arena'),c=canvas.getContext('2d')
  const controls=document.querySelector('#controls'),readout=document.querySelector('#readout')
  // Keep a drag from suppressing the next button tap on touch browsers.
  canvas.addEventListener("touchstart",e=>e.preventDefault(),{passive:false})
  const base=actions.length, scores=[]
- const art=scenery(c,i)
+ const art=scenery(c,i,venueInfo.rank)
  const {rect,line,disc,shadow,poly,label,meter,field,knight,horse,shield:crest,sword,ink,red,gold,white,brown,blue,green,steel,silver}=art
  const coat=coats[s.hero.coat]
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
@@ -88,6 +92,10 @@ function play(i,practice=false,trial=false,firstLeg=null,options={}){
   const points=clamp(Math.round(value),0,100)
   scores.push(points);turn++
   beep(points>=60?740:185)
+  if(points>=60&&!brawl){
+   districts3D.cheer()
+   if(fixture)matchMusic('crowd',a.rank)
+  }
   status(message+' · '+points+' pts')
   readout.classList.add('round-end')
   if(brawl)return brawlResult(brawl,points===100)
